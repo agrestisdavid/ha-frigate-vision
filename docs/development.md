@@ -213,7 +213,7 @@ outputs that no longer match the source; it does not rewrite them.
 `requirements-docs.in` contains the direct Material for MkDocs requirement:
 
 ```text
-mkdocs-material==9.8.1
+mkdocs-material==9.8.2
 ```
 
 `requirements-docs.txt` records the complete tested environment. Regenerate it
