@@ -24,6 +24,16 @@ Frigate Vision is independent of LLM Vision:
 - No provider credentials, fixed hosts, or private addresses are embedded in
   the Card or Blueprint.
 
+**New in 0.5.0:** In the [Doorbell-only card](https://agrestisdavid.github.io/ha-frigate-vision/card/#doorbell-only-card),
+**Camera sound** and **Start talking** work without a call: the player starts
+muted, listening and talking stay independent, and the live video keeps running
+after you hang up. A [quick reply](https://agrestisdavid.github.io/ha-frigate-vision/card/#doorbell-calls-and-quick-replies)
+silences the local ringtone without ending the call, so you can still answer
+or decline. You can keep the two bundled German replies or use a Home Assistant
+`tts.*` entity to prepare up to three custom replies of 120 characters each.
+Update Frigate Vision in HACS and restart Home Assistant; no Card migration, new
+Lovelace resource or Blueprint re-import is needed.
+
 **New in 0.4.2:** An active [Doorbell call](https://agrestisdavid.github.io/ha-frigate-vision/card/#doorbell-calls-and-quick-replies)
 survives entering and leaving the Card's fullscreen view on browsers that
 support element fullscreen: the live image, camera sound, microphone and the

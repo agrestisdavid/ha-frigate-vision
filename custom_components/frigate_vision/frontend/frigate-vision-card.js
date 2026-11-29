@@ -1,4 +1,4 @@
-const CARD_VERSION = "0.4.2";
+const CARD_VERSION = "0.5.1";
 
 const VALID_LIVE_PROVIDERS = ["auto", "go2rtc", "mjpeg", "off"];
 const VALID_GO2RTC_MODES = ["webrtc", "mse", "mp4", "hls", "mjpeg"];
@@ -26,12 +26,9 @@ const STRINGS = {
     close: "Schließen",
     select_to_play: "Wähle einen Event, um den Clip abzuspielen",
     no_description: "– keine Beschreibung –",
-    clip_failed: "Clip konnte nicht geladen werden",
     clip_no_recording: "Für dieses Event ist in Frigate kein Clip verfügbar (keine Aufnahme für dieses Zeitfenster).",
-    event_label: "Event",
     all_labels: "Alle Labels",
     all_cameras: "Alle Kameras",
-    all_dates: "Alle Tage",
     labels_plural: "Labels",
     cameras_plural: "Kameras",
     filter_today: "Heute",
@@ -56,7 +53,8 @@ const STRINGS = {
       disconnected: "Verbindung unterbrochen. Das Mikrofon ist aus.",
       connectionFailed: "Der Audiorückkanal konnte nicht verbunden werden.",
     },
-    doorbell: { incoming: "Es klingelt", answer: "Annehmen", decline: "Anruf ablehnen", fullscreen: "Vollbild öffnen", exitFullscreen: "Vollbild verlassen", listen: "Kameraton einschalten", listenBlocked: "Kameraton ist stumm. Tippe auf „Kameraton einschalten“.", mute: "Mikrofon stummschalten", unmute: "Mikrofon wieder einschalten", muted: "Mikrofon stumm", cancel: "Abbrechen", end: "Beenden", replies: "Schnellantworten", playing: "Ansage wird gesendet …", failed: "Ansage konnte nicht gesendet werden.", dismiss: "Schließen" },
+    doorbell: { incoming: "Es klingelt", silenced: "Eingehender Anruf (Klingelton stumm)", answer: "Annehmen", decline: "Anruf ablehnen", fullscreen: "Vollbild öffnen", exitFullscreen: "Vollbild verlassen", listen: "Kameraton einschalten", listenBlocked: "Kameraton ist stumm. Tippe auf „Kameraton einschalten“.", mute: "Mikrofon stummschalten", unmute: "Mikrofon wieder einschalten", muted: "Mikrofon stumm", cancel: "Abbrechen", end: "Beenden", replies: "Schnellantworten", loadingReplies: "Schnellantworten werden geladen …", repliesUnavailable: "Schnellantworten nicht verfügbar.", playing: "Ansage wird gesendet …", failed: "Ansage konnte nicht gesendet werden.", dismiss: "Schließen" },
+    doorbellAudio: { speaker: "Kameraton", mute: "Kameraton stummschalten", start: "Sprechen starten" },
     ptz: { label: "PTZ-Steuerung", up: "Nach oben", down: "Nach unten", left: "Nach links", right: "Nach rechts", stop: "Stopp", failed: "PTZ-Befehl fehlgeschlagen. Verbindung und Berechtigung prüfen." },
     timeline_loading: "Lade Aufnahme…",
     timeline_no_recording: "Keine Aufnahme für diesen Zeitraum",
@@ -64,9 +62,6 @@ const STRINGS = {
     timeline_failed: "Aufnahme konnte nicht geladen werden",
     timeline_zoom_in: "Hineinzoomen",
     timeline_zoom_out: "Herauszoomen",
-    timeline_zoom_reset: "Zoom zurücksetzen",
-    view_events: "Events",
-    view_timeline: "Timeline",
   },
   en: {
     title: "Frigate Timeline",
@@ -79,12 +74,9 @@ const STRINGS = {
     close: "Close",
     select_to_play: "Select an event to play the clip",
     no_description: "– no description –",
-    clip_failed: "Could not load clip",
     clip_no_recording: "No clip available in Frigate for this event (no recording for this time range).",
-    event_label: "Event",
     all_labels: "All labels",
     all_cameras: "All cameras",
-    all_dates: "All days",
     labels_plural: "labels",
     cameras_plural: "cameras",
     filter_today: "Today",
@@ -109,7 +101,8 @@ const STRINGS = {
       disconnected: "Connection lost. The microphone is off.",
       connectionFailed: "Could not connect the audio backchannel.",
     },
-    doorbell: { incoming: "Doorbell ringing", answer: "Answer", decline: "Decline call", fullscreen: "Enter fullscreen", exitFullscreen: "Exit fullscreen", listen: "Enable camera sound", listenBlocked: "Camera sound is off. Select “Enable camera sound”.", mute: "Mute microphone", unmute: "Unmute microphone", muted: "Microphone muted", cancel: "Cancel", end: "End", replies: "Quick replies", playing: "Sending announcement…", failed: "Could not send the announcement.", dismiss: "Close" },
+    doorbell: { incoming: "Doorbell ringing", silenced: "Incoming call (ringtone muted)", answer: "Answer", decline: "Decline call", fullscreen: "Enter fullscreen", exitFullscreen: "Exit fullscreen", listen: "Enable camera sound", listenBlocked: "Camera sound is off. Select “Enable camera sound”.", mute: "Mute microphone", unmute: "Unmute microphone", muted: "Microphone muted", cancel: "Cancel", end: "End", replies: "Quick replies", loadingReplies: "Loading quick replies…", repliesUnavailable: "Quick replies are unavailable.", playing: "Sending announcement…", failed: "Could not send the announcement.", dismiss: "Close" },
+    doorbellAudio: { speaker: "Camera sound", mute: "Mute camera sound", start: "Start talking" },
     ptz: { label: "PTZ controls", up: "Tilt up", down: "Tilt down", left: "Pan left", right: "Pan right", stop: "Stop", failed: "PTZ command failed. Check the connection and permissions." },
     timeline_loading: "Loading recording…",
     timeline_no_recording: "No recording for this period",
@@ -117,9 +110,6 @@ const STRINGS = {
     timeline_failed: "Could not load recording",
     timeline_zoom_in: "Zoom in",
     timeline_zoom_out: "Zoom out",
-    timeline_zoom_reset: "Reset zoom",
-    view_events: "Events",
-    view_timeline: "Timeline",
   },
   fr: {
     title: "Chronologie Frigate",
@@ -132,12 +122,9 @@ const STRINGS = {
     close: "Fermer",
     select_to_play: "Sélectionnez un événement pour lire le clip",
     no_description: "– aucune description –",
-    clip_failed: "Impossible de charger le clip",
     clip_no_recording: "Aucun clip disponible dans Frigate pour cet événement (aucun enregistrement pour cette période).",
-    event_label: "Événement",
     all_labels: "Toutes les étiquettes",
     all_cameras: "Toutes les caméras",
-    all_dates: "Tous les jours",
     labels_plural: "étiquettes",
     cameras_plural: "caméras",
     filter_today: "Aujourd'hui",
@@ -157,9 +144,6 @@ const STRINGS = {
     timeline_failed: "Impossible de charger l'enregistrement",
     timeline_zoom_in: "Zoom avant",
     timeline_zoom_out: "Zoom arrière",
-    timeline_zoom_reset: "Réinitialiser le zoom",
-    view_events: "Événements",
-    view_timeline: "Chronologie",
   },
   es: {
     title: "Cronología de Frigate",
@@ -172,12 +156,9 @@ const STRINGS = {
     close: "Cerrar",
     select_to_play: "Selecciona un evento para reproducir el clip",
     no_description: "– sin descripción –",
-    clip_failed: "No se pudo cargar el clip",
     clip_no_recording: "No hay clip disponible en Frigate para este evento (no hay grabación para este intervalo).",
-    event_label: "Evento",
     all_labels: "Todas las etiquetas",
     all_cameras: "Todas las cámaras",
-    all_dates: "Todos los días",
     labels_plural: "etiquetas",
     cameras_plural: "cámaras",
     filter_today: "Hoy",
@@ -197,9 +178,6 @@ const STRINGS = {
     timeline_failed: "No se pudo cargar la grabación",
     timeline_zoom_in: "Acercar",
     timeline_zoom_out: "Alejar",
-    timeline_zoom_reset: "Restablecer zoom",
-    view_events: "Eventos",
-    view_timeline: "Cronología",
   },
   da: {
     title: "Frigate-tidslinje",
@@ -212,12 +190,9 @@ const STRINGS = {
     close: "Luk",
     select_to_play: "Vælg en hændelse for at afspille klippet",
     no_description: "– ingen beskrivelse –",
-    clip_failed: "Kunne ikke indlæse klippet",
     clip_no_recording: "Intet klip tilgængeligt i Frigate for denne hændelse (ingen optagelse for dette tidsrum).",
-    event_label: "Hændelse",
     all_labels: "Alle etiketter",
     all_cameras: "Alle kameraer",
-    all_dates: "Alle dage",
     labels_plural: "etiketter",
     cameras_plural: "kameraer",
     filter_today: "I dag",
@@ -237,9 +212,6 @@ const STRINGS = {
     timeline_failed: "Kunne ikke indlæse optagelsen",
     timeline_zoom_in: "Zoom ind",
     timeline_zoom_out: "Zoom ud",
-    timeline_zoom_reset: "Nulstil zoom",
-    view_events: "Hændelser",
-    view_timeline: "Tidslinje",
   },
   nl: {
     title: "Frigate-tijdlijn",
@@ -252,12 +224,9 @@ const STRINGS = {
     close: "Sluiten",
     select_to_play: "Selecteer een gebeurtenis om de clip af te spelen",
     no_description: "– geen beschrijving –",
-    clip_failed: "Kon clip niet laden",
     clip_no_recording: "Geen clip beschikbaar in Frigate voor deze gebeurtenis (geen opname voor dit tijdvak).",
-    event_label: "Gebeurtenis",
     all_labels: "Alle labels",
     all_cameras: "Alle camera's",
-    all_dates: "Alle dagen",
     labels_plural: "labels",
     cameras_plural: "camera's",
     filter_today: "Vandaag",
@@ -277,9 +246,6 @@ const STRINGS = {
     timeline_failed: "Kon opname niet laden",
     timeline_zoom_in: "Inzoomen",
     timeline_zoom_out: "Uitzoomen",
-    timeline_zoom_reset: "Zoom resetten",
-    view_events: "Gebeurtenissen",
-    view_timeline: "Tijdlijn",
   },
   sv: {
     title: "Frigate-tidslinje",
@@ -292,12 +258,9 @@ const STRINGS = {
     close: "Stäng",
     select_to_play: "Välj en händelse för att spela upp klippet",
     no_description: "– ingen beskrivning –",
-    clip_failed: "Kunde inte läsa in klippet",
     clip_no_recording: "Inget klipp tillgängligt i Frigate för denna händelse (ingen inspelning för detta tidsintervall).",
-    event_label: "Händelse",
     all_labels: "Alla etiketter",
     all_cameras: "Alla kameror",
-    all_dates: "Alla dagar",
     labels_plural: "etiketter",
     cameras_plural: "kameror",
     filter_today: "Idag",
@@ -317,9 +280,6 @@ const STRINGS = {
     timeline_failed: "Kunde inte läsa in inspelningen",
     timeline_zoom_in: "Zooma in",
     timeline_zoom_out: "Zooma ut",
-    timeline_zoom_reset: "Återställ zoom",
-    view_events: "Händelser",
-    view_timeline: "Tidslinje",
   },
   no: {
     title: "Frigate-tidslinje",
@@ -332,12 +292,9 @@ const STRINGS = {
     close: "Lukk",
     select_to_play: "Velg en hendelse for å spille av klippet",
     no_description: "– ingen beskrivelse –",
-    clip_failed: "Kunne ikke laste inn klippet",
     clip_no_recording: "Ingen klipp tilgjengelig i Frigate for denne hendelsen (ingen opptak for dette tidsrommet).",
-    event_label: "Hendelse",
     all_labels: "Alle etiketter",
     all_cameras: "Alle kameraer",
-    all_dates: "Alle dager",
     labels_plural: "etiketter",
     cameras_plural: "kameraer",
     filter_today: "I dag",
@@ -357,9 +314,6 @@ const STRINGS = {
     timeline_failed: "Kunne ikke laste inn opptaket",
     timeline_zoom_in: "Zoom inn",
     timeline_zoom_out: "Zoom ut",
-    timeline_zoom_reset: "Tilbakestill zoom",
-    view_events: "Hendelser",
-    view_timeline: "Tidslinje",
   },
   fi: {
     title: "Frigate-aikajana",
@@ -372,12 +326,9 @@ const STRINGS = {
     close: "Sulje",
     select_to_play: "Valitse tapahtuma toistaaksesi leikkeen",
     no_description: "– ei kuvausta –",
-    clip_failed: "Leikettä ei voitu ladata",
     clip_no_recording: "Frigatessa ei ole leikettä tälle tapahtumalle (ei tallennetta tälle aikavälille).",
-    event_label: "Tapahtuma",
     all_labels: "Kaikki tunnisteet",
     all_cameras: "Kaikki kamerat",
-    all_dates: "Kaikki päivät",
     labels_plural: "tunnisteet",
     cameras_plural: "kamerat",
     filter_today: "Tänään",
@@ -397,9 +348,6 @@ const STRINGS = {
     timeline_failed: "Tallennetta ei voitu ladata",
     timeline_zoom_in: "Lähennä",
     timeline_zoom_out: "Loitonna",
-    timeline_zoom_reset: "Nollaa zoomaus",
-    view_events: "Tapahtumat",
-    view_timeline: "Aikajana",
   },
   pl: {
     title: "Oś czasu Frigate",
@@ -412,12 +360,9 @@ const STRINGS = {
     close: "Zamknij",
     select_to_play: "Wybierz zdarzenie, aby odtworzyć klip",
     no_description: "– brak opisu –",
-    clip_failed: "Nie można załadować klipu",
     clip_no_recording: "Brak klipu w Frigate dla tego zdarzenia (brak nagrania dla tego zakresu czasu).",
-    event_label: "Zdarzenie",
     all_labels: "Wszystkie etykiety",
     all_cameras: "Wszystkie kamery",
-    all_dates: "Wszystkie dni",
     labels_plural: "etykiety",
     cameras_plural: "kamery",
     filter_today: "Dzisiaj",
@@ -437,9 +382,6 @@ const STRINGS = {
     timeline_failed: "Nie można załadować nagrania",
     timeline_zoom_in: "Powiększ",
     timeline_zoom_out: "Pomniejsz",
-    timeline_zoom_reset: "Resetuj zoom",
-    view_events: "Zdarzenia",
-    view_timeline: "Oś czasu",
   },
   sr: {
     title: "Frigate vremenska linija",
@@ -452,12 +394,9 @@ const STRINGS = {
     close: "Zatvori",
     select_to_play: "Izaberite događaj za reprodukciju klipa",
     no_description: "– nema opisa –",
-    clip_failed: "Klip nije moguće učitati",
     clip_no_recording: "Nema dostupnog klipa u Frigate-u za ovaj događaj (nema snimka za ovaj vremenski opseg).",
-    event_label: "Događaj",
     all_labels: "Sve oznake",
     all_cameras: "Sve kamere",
-    all_dates: "Svi dani",
     labels_plural: "oznake",
     cameras_plural: "kamere",
     filter_today: "Danas",
@@ -477,9 +416,6 @@ const STRINGS = {
     timeline_failed: "Snimak nije moguće učitati",
     timeline_zoom_in: "Uvećaj",
     timeline_zoom_out: "Umanji",
-    timeline_zoom_reset: "Resetuj zum",
-    view_events: "Događaji",
-    view_timeline: "Vremenska linija",
   },
   ru: {
     title: "Хронология Frigate",
@@ -492,12 +428,9 @@ const STRINGS = {
     close: "Закрыть",
     select_to_play: "Выберите событие, чтобы воспроизвести клип",
     no_description: "– нет описания –",
-    clip_failed: "Не удалось загрузить клип",
     clip_no_recording: "В Frigate нет клипа для этого события (нет записи за этот промежуток времени).",
-    event_label: "Событие",
     all_labels: "Все метки",
     all_cameras: "Все камеры",
-    all_dates: "Все дни",
     labels_plural: "метки",
     cameras_plural: "камеры",
     filter_today: "Сегодня",
@@ -517,9 +450,6 @@ const STRINGS = {
     timeline_failed: "Не удалось загрузить запись",
     timeline_zoom_in: "Увеличить",
     timeline_zoom_out: "Уменьшить",
-    timeline_zoom_reset: "Сбросить масштаб",
-    view_events: "События",
-    view_timeline: "Хронология",
   },
   tr: {
     title: "Frigate Zaman Çizelgesi",
@@ -532,12 +462,9 @@ const STRINGS = {
     close: "Kapat",
     select_to_play: "Klibi oynatmak için bir olay seçin",
     no_description: "– açıklama yok –",
-    clip_failed: "Klip yüklenemedi",
     clip_no_recording: "Bu olay için Frigate'te klip yok (bu zaman aralığı için kayıt yok).",
-    event_label: "Olay",
     all_labels: "Tüm etiketler",
     all_cameras: "Tüm kameralar",
-    all_dates: "Tüm günler",
     labels_plural: "etiketler",
     cameras_plural: "kameralar",
     filter_today: "Bugün",
@@ -557,9 +484,6 @@ const STRINGS = {
     timeline_failed: "Kayıt yüklenemedi",
     timeline_zoom_in: "Yakınlaştır",
     timeline_zoom_out: "Uzaklaştır",
-    timeline_zoom_reset: "Yakınlaştırmayı sıfırla",
-    view_events: "Olaylar",
-    view_timeline: "Zaman çizelgesi",
   },
   el: {
     title: "Χρονολόγιο Frigate",
@@ -572,12 +496,9 @@ const STRINGS = {
     close: "Κλείσιμο",
     select_to_play: "Επιλέξτε ένα συμβάν για αναπαραγωγή του κλιπ",
     no_description: "– καμία περιγραφή –",
-    clip_failed: "Δεν ήταν δυνατή η φόρτωση του κλιπ",
     clip_no_recording: "Δεν υπάρχει διαθέσιμο κλιπ στο Frigate για αυτό το συμβάν (δεν υπάρχει εγγραφή για αυτό το χρονικό διάστημα).",
-    event_label: "Συμβάν",
     all_labels: "Όλες οι ετικέτες",
     all_cameras: "Όλες οι κάμερες",
-    all_dates: "Όλες οι ημέρες",
     labels_plural: "ετικέτες",
     cameras_plural: "κάμερες",
     filter_today: "Σήμερα",
@@ -597,9 +518,6 @@ const STRINGS = {
     timeline_failed: "Δεν ήταν δυνατή η φόρτωση της εγγραφής",
     timeline_zoom_in: "Μεγέθυνση",
     timeline_zoom_out: "Σμίκρυνση",
-    timeline_zoom_reset: "Επαναφορά ζουμ",
-    view_events: "Συμβάντα",
-    view_timeline: "Χρονολόγιο",
   },
   pt: {
     title: "Linha do tempo do Frigate",
@@ -612,12 +530,9 @@ const STRINGS = {
     close: "Fechar",
     select_to_play: "Selecione um evento para reproduzir o clipe",
     no_description: "– sem descrição –",
-    clip_failed: "Não foi possível carregar o clipe",
     clip_no_recording: "Nenhum clipe disponível no Frigate para este evento (sem gravação para este intervalo de tempo).",
-    event_label: "Evento",
     all_labels: "Todas as etiquetas",
     all_cameras: "Todas as câmeras",
-    all_dates: "Todos os dias",
     labels_plural: "etiquetas",
     cameras_plural: "câmeras",
     filter_today: "Hoje",
@@ -637,9 +552,6 @@ const STRINGS = {
     timeline_failed: "Não foi possível carregar a gravação",
     timeline_zoom_in: "Aumentar zoom",
     timeline_zoom_out: "Diminuir zoom",
-    timeline_zoom_reset: "Redefinir zoom",
-    view_events: "Eventos",
-    view_timeline: "Linha do tempo",
   },
 };
 
@@ -836,11 +748,9 @@ const LABEL_DE = {
   fedex: "FedEx",
   usps: "USPS",
 };
-function translateLabel(label, lang) {
-  if (!label) return "";
-  const key = label.trim().toLowerCase();
-  if (lang === "de" && LABEL_DE[key]) return LABEL_DE[key];
-  return key
+// Turn a Frigate identifier such as "front_door-cam" into "Front Door Cam".
+function humanizeIdentifier(value) {
+  return value
     .replace(/[_-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
@@ -848,6 +758,12 @@ function translateLabel(label, lang) {
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
+}
+function translateLabel(label, lang) {
+  if (!label) return "";
+  const key = label.trim().toLowerCase();
+  if (lang === "de" && LABEL_DE[key]) return LABEL_DE[key];
+  return humanizeIdentifier(key);
 }
 
 const LABEL_ICONS = {
@@ -1565,7 +1481,14 @@ class Go2rtcSession {
 }
 
 const DOORBELL_REPLIES = Object.freeze({ wait: "Einen Moment bitte", leave: "Bitte vor der Tür abstellen" });
+// Match doorbell_replies.py: 20 s source + 250 ms tail, 16 kHz PCM16 mono.
+// Canonical WAV header is 44 bytes; two bytes per frame need no RIFF pad byte.
+const MAX_CUSTOM_REPLY_WAV_BYTES = 44 + (20 * 16000 + 16000 / 4) * 2;
+const MAX_CUSTOM_REPLY_BASE64_CHARS = 4 * Math.ceil(MAX_CUSTOM_REPLY_WAV_BYTES / 3);
 const DOORBELL_RING_MS = 25000;
+const DOORBELL_CLOCK_SKEW_MS = 2000;
+// Leave time for mapping, signaling and a full TTS clip, but bound even a stuck reply.
+const DOORBELL_REPLY_TIMEOUT_MS = 60000;
 
 // Own handset silhouette, flat for decline/end and diagonal for answer.
 function doorbellHandset(diagonal = false) {
@@ -1583,7 +1506,25 @@ function doorbellMicIcon(muted) {
   </svg>`;
 }
 
-const popupDoorbellEvents = new WeakMap();
+function doorbellSpeakerIcon(muted) {
+  return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <path d="M3 9v6h4l5 4V5L7 9z" />
+    <path d=${muted ? "m16 9 6 6m0-6-6 6" : "M16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"} />
+  </svg>`;
+}
+
+// One recent call per HA connection and configured trigger/camera. Records
+// survive card replacement but never own a controller, an element or audio.
+const doorbellCalls = new WeakMap();
+
+function retainDoorbellCall(calls, key, call) {
+  clearTimeout(call.cleanup);
+  const until = Math.max(call.expiresAt, call.time + DOORBELL_RING_MS);
+  call.cleanup = setTimeout(() => {
+    if (calls.get(key) === call) calls.delete(key);
+  }, Math.max(0, until - Date.now()));
+}
 const doorbellAudioUrl = (file) => new URL(`./doorbell/${file}.flac`, import.meta.url).href;
 
 function normalizeDoorbell(value) {
@@ -1672,6 +1613,57 @@ class LivestreamController extends Go2rtcSession {
   _onDisconnect() {
     if (this._talk) this.stopTalk("disconnected");
     this.stopAnnouncement();
+    this.muteCameraAudio();
+  }
+
+  async _tryAutoplay(video, runId = null) {
+    if (!this._opts.independentAudio) return super._tryAutoplay(video, runId);
+    // The doorbell starts muted. A late autoplay rejection must not overwrite
+    // a newer explicit receiver choice on this same video.
+    if (runId === null || this._isRunCurrent(runId)) {
+      try { await video.play(); } catch {}
+    }
+  }
+
+  muteCameraAudio({ resume = false } = {}) {
+    if (!this._opts.independentAudio) return;
+    this._cameraAudioRequest = {};
+    const video = this._videoEl();
+    if (video) video.muted = true;
+    this._setState({ cameraAudio: "off" });
+    // Some browsers pause when unmuted without activation. If mute wins the
+    // race with a pending play(), do not depend on that stale attempt to resume.
+    if (resume && video?.paused && (video.srcObject || video.getAttribute("src"))) {
+      this._tryAutoplay(video, this._runGeneration);
+    }
+  }
+
+  async enableCameraAudio() {
+    const video = this._videoEl();
+    if (!this._opts.independentAudio || !video || (!video.srcObject && !video.getAttribute("src")) ||
+        (this._peerConnection && this._connectionLost(this._peerConnection))) return;
+    const source = video.srcObject, url = video.getAttribute("src");
+    const request = this._cameraAudioRequest = {};
+    const current = () => this._cameraAudioRequest === request && video === this._videoEl() &&
+      video.srcObject === source && video.getAttribute("src") === url;
+    if (video.volume === 0) video.volume = 1;
+    video.muted = false;
+    this._setState({ cameraAudio: "on" });
+    try {
+      await video.play();
+      if (!current() || (!video.muted && !video.paused)) return;
+    } catch {
+      if (!current()) return;
+    }
+    video.muted = true;
+    this._setState({ cameraAudio: "blocked" });
+    if (video.paused) this._tryAutoplay(video, this._runGeneration);
+  }
+
+  _listenAfterTalkConnect(attempt) {
+    const listen = attempt.listenAfterConnect;
+    if (listen && listen.previous === this._cameraAudioRequest) this.enableCameraAudio();
+    attempt.listenAfterConnect = null;
   }
 
   _backchannel(live, hass, onDisconnect) {
@@ -1687,8 +1679,23 @@ class LivestreamController extends Go2rtcSession {
 
   get talkRequested() { return !!this._talk; }
 
-  async startTalk({ verifyTarget = false, listen = false } = {}) {
-    if (this._talk || this._announcement) return;
+  async startTalk(options = {}) {
+    if (this._talk) {
+      // Answer may adopt an idle mic request without capturing or joining again.
+      if (this._opts.independentAudio && options.listen) {
+        this._talk.listenAfterConnect = { previous: this._cameraAudioRequest };
+        if (this._talk.mic) this._listenAfterTalkConnect(this._talk);
+        return this._talk.ready;
+      }
+      return;
+    }
+    const ready = this._startTalk(options);
+    if (this._talk) this._talk.ready = ready;
+    return ready;
+  }
+
+  async _startTalk({ verifyTarget = false, listen = false } = {}) {
+    if (this._announcement) return;
     const live = this._webRtcStream;
     if (!live || !this._peerConnection || this._connectionLost(this._peerConnection)) {
       this._setState({ talk: live ? "disconnected" : "requiresWebRTC" });
@@ -1708,9 +1715,11 @@ class LivestreamController extends Go2rtcSession {
     const link = this._backchannel(live, hass, () => {
       if (this._talk?.link === link) this.stopTalk("disconnected");
     });
-    const video = listen ? this._videoEl() : null;
+    const independent = this._opts.independentAudio;
+    const video = listen && !independent ? this._videoEl() : null;
     const playback = video && { video, source: video.srcObject, muted: video.muted, volume: video.volume, paused: video.paused };
-    const attempt = this._talk = { link, stream: null, playback };
+    const listenAfterConnect = listen && independent ? { previous: this._cameraAudioRequest } : null;
+    const attempt = this._talk = { link, stream: null, playback, listenAfterConnect };
     this._setState({ talk: "pending", talkAudioBlocked: false });
     try {
       if (verifyTarget || live.directBase) {
@@ -1734,6 +1743,7 @@ class LivestreamController extends Go2rtcSession {
       attempt.mic = mic;
       mic.enabled = true;
       this._setState({ talk: "sending", talkMuted: false });
+      this._listenAfterTalkConnect(attempt);
       if (playback) {
         playback.observe = () => {
           if (this._talk === attempt && video.srcObject === playback.source && !playback.enabling) {
@@ -1832,7 +1842,8 @@ class LivestreamController extends Go2rtcSession {
   async playDoorbellReply(reply) {
     const live = this.playbackTarget;
     const hass = this._hass();
-    if (!Object.hasOwn(DOORBELL_REPLIES, reply) || !live || live.camera !== this.cameraId ||
+    const bundled = Object.hasOwn(DOORBELL_REPLIES, reply);
+    if ((!bundled && !customReplyId(reply)) || !live || live.camera !== this.cameraId ||
         !hass?.callWS || hass.connected === false || this._talk || this._announcement) return false;
     const attempt = { cancel: new AbortController() };
     this._announcement = attempt;
@@ -1842,9 +1853,17 @@ class LivestreamController extends Go2rtcSession {
       // Start from the reply click, before any asynchronous lookup. Audio goes
       // only to the sender track, never to the browser's speakers or microphone.
       const ready = ctx.resume();
-      const file = fetch(doorbellAudioUrl(reply), { signal: attempt.cancel.signal }).then((response) => {
+      const file = bundled ? fetch(doorbellAudioUrl(reply), { signal: attempt.cancel.signal }).then((response) => {
         if (!response.ok) throw new Error("Doorbell reply unavailable");
         return response.arrayBuffer();
+      }) : doorbellReplyRequest(hass, live, reply).then(({ audio }) => {
+        if (typeof audio !== "string" || !audio || audio.length > MAX_CUSTOM_REPLY_BASE64_CHARS || audio.length % 4) {
+          throw new Error("Doorbell reply unavailable");
+        }
+        // One extra byte can fit in the same base64 length. Check before atob.
+        const padding = audio.endsWith("==") ? 2 : audio.endsWith("=") ? 1 : 0;
+        if (audio.length / 4 * 3 - padding > MAX_CUSTOM_REPLY_WAV_BYTES) throw new Error("Doorbell reply unavailable");
+        return Uint8Array.from(atob(audio), byte => byte.charCodeAt(0)).buffer;
       });
       const [mapped, bytes] = await this._withTimeout(Promise.all([
         streamMatchesCamera(hass, live), file, ready,
@@ -2042,57 +2061,7 @@ class LivestreamController extends Go2rtcSession {
     if (!this._hlsNativeSupported()) throw new Error("HLS native not supported in this browser");
     const url = this._hlsStreamPath(name);
     this._checkMixedContent(url);
-    return new Promise((resolve, reject) => {
-      this._setState({ provider: "hls" });
-      let done = false;
-      let el = null;
-      let unregisterCancel = () => {};
-      const cleanup = () => {
-        clearTimeout(timeout);
-        if (el) {
-          el.removeEventListener("loadeddata", onLoaded);
-          el.removeEventListener("error", onError);
-        }
-      };
-      const finish = (error = null) => {
-        if (done) return;
-        done = true;
-        cleanup();
-        unregisterCancel();
-        if (error) reject(error); else resolve();
-      };
-      const onLoaded = () => {
-        if (!this._isRunCurrent(runId)) {
-          finish(this._staleRunError());
-          return;
-        }
-        this._setState({ loading: false });
-        if (el) this._tryAutoplay(el, runId);
-        finish();
-      };
-      const onError = () => finish(new Error("HLS media failed"));
-      const timeout = setTimeout(
-        () => finish(new Error("HLS load timeout")),
-        8000
-      );
-      unregisterCancel = this._registerRunCanceler(
-        runId,
-        () => finish(this._staleRunError())
-      );
-      if (done) return;
-      this._waitUpdate().then(() => {
-        if (!this._isRunCurrent(runId)) {
-          finish(this._staleRunError());
-          return;
-        }
-        el = this._videoEl();
-        if (!el) { finish(new Error("No video element")); return; }
-        el.addEventListener("loadeddata", onLoaded, { once: true });
-        el.addEventListener("error", onError, { once: true });
-        el.src = url;
-        el.load();
-      });
-    });
+    return this._loadVideoSource(url, "hls", "HLS", 8000, runId);
   }
 
   /* MP4 progressive */
@@ -2100,8 +2069,13 @@ class LivestreamController extends Go2rtcSession {
     this._assertRunCurrent(runId);
     const url = this._mp4StreamPath(name);
     this._checkMixedContent(url);
+    return this._loadVideoSource(url, "mp4", "MP4", 6000, runId);
+  }
+
+  /* Shared <video src> start for native HLS and progressive MP4 */
+  _loadVideoSource(url, provider, label, timeoutMs, runId) {
     return new Promise((resolve, reject) => {
-      this._setState({ provider: "mp4" });
+      this._setState({ provider });
       let done = false;
       let el = null;
       let unregisterCancel = () => {};
@@ -2128,10 +2102,10 @@ class LivestreamController extends Go2rtcSession {
         if (el) this._tryAutoplay(el, runId);
         finish();
       };
-      const onError = () => finish(new Error("MP4 media failed"));
+      const onError = () => finish(new Error(`${label} media failed`));
       const timeout = setTimeout(
-        () => finish(new Error("MP4 load timeout")),
-        6000
+        () => finish(new Error(`${label} load timeout`)),
+        timeoutMs
       );
       unregisterCancel = this._registerRunCanceler(
         runId,
@@ -2210,6 +2184,7 @@ class LivestreamController extends Go2rtcSession {
                 this._safeLiveFailure("webrtc", e)
               );
               this._cleanupWebRTC();
+              if (this._opts.independentAudio) this._clearVideo();
             }
           }
           try {
@@ -2285,6 +2260,9 @@ class LivestreamController extends Go2rtcSession {
         failures.push(`${mode}: ${msg}`);
         if (mode === "webrtc") this._cleanupWebRTC();
         if (mode === "mse") { this._cleanupMSE(); this._cleanupGo2rtcWs(); }
+        // The next transport must not inherit the failed receiver's tracks or
+        // MediaSource. In particular, WS must not append to a failed HTTP stream.
+        if (this._opts.independentAudio) this._clearVideo();
       }
     }
 
@@ -2354,12 +2332,16 @@ class LivestreamController extends Go2rtcSession {
     this._releaseResources();
   }
   _releaseResources() {
+    this.muteCameraAudio();
     this.stopAnnouncement();
     this.stopTalk();
     this._cleanupWebRTC();
     this._cleanupMSE();
     this._cleanupGo2rtcWs();
     this._cleanupMJPEG();
+    this._clearVideo();
+  }
+  _clearVideo() {
     const v = this._videoEl();
     if (v) {
       try { v.pause(); } catch {}
@@ -2975,14 +2957,7 @@ class FrigateVisionCard extends LitElement {
     if (!raw) return "";
     const entry = this._camEntry(raw);
     if (entry?.name) return entry.name;
-    return String(raw)
-      .replace(/[_-]+/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .split(" ")
-      .filter(Boolean)
-      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-      .join(" ");
+    return humanizeIdentifier(String(raw));
   }
 
   _go2rtcStreamFor(camId, hd) {
@@ -6313,17 +6288,6 @@ class FrigateVisionCard extends LitElement {
         grid-column: 1 / -1;
         min-width: 0;
       }
-      .multiview-tile-placeholder {
-        position: relative;
-        background: transparent;
-        color: #fff;
-        min-height: 120px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 0.9em;
-        border-radius: 4px;
-      }
       video.player {
         display: block;
         width: 100%;
@@ -6844,14 +6808,6 @@ class FrigateVisionCard extends LitElement {
         top: 0;
         background: linear-gradient(rgba(0,0,0,0.7), transparent);
       }
-      .cam-select {
-        background: rgba(0,0,0,0.5);
-        color: #fff;
-        border: 1px solid rgba(255,255,255,0.3);
-        border-radius: 4px;
-        padding: 3px 6px;
-        font-size: 0.85em;
-      }
       .live-indicator {
         display: flex;
         align-items: center;
@@ -6945,31 +6901,6 @@ class FrigateVisionCard extends LitElement {
         max-height: none;
         height: 100%;
       }
-      .timeline-cam-badge {
-        position: absolute;
-        top: 8px;
-        left: 8px;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 10px;
-        border-radius: 12px;
-        background: rgba(0, 0, 0, 0.55);
-        color: #fff;
-        font-size: 0.82em;
-        pointer-events: none;
-      }
-      .timeline-cam-badge ha-icon {
-        --mdc-icon-size: 16px;
-      }
-      .timeline-wallclock {
-        margin-left: 8px;
-        padding-left: 8px;
-        border-left: 1px solid rgba(255, 255, 255, 0.3);
-        font-variant-numeric: tabular-nums;
-        font-weight: 600;
-        color: var(--accent);
-      }
       .timeline-wrap {
         flex: 1 1 0;
         min-width: 0;
@@ -6988,63 +6919,6 @@ class FrigateVisionCard extends LitElement {
       }
       .timeline-wrap.timeline-vertical {
         flex-direction: column;
-      }
-      .timeline-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: 0.78em;
-        color: var(--text-secondary);
-        padding: 0 4px 6px 4px;
-        flex-shrink: 0;
-        gap: 8px;
-      }
-      .timeline-cam {
-        font-weight: 500;
-        text-transform: capitalize;
-        color: var(--text-primary);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .timeline-range {
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-        flex: 1 1 auto;
-        text-align: right;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .timeline-zoom {
-        display: inline-flex;
-        gap: 2px;
-        flex-shrink: 0;
-      }
-      .timeline-zoom-btn {
-        background: color-mix(in srgb, var(--text-primary) 6%, transparent);
-        color: var(--text-primary);
-        border: none;
-        border-radius: 6px;
-        width: 26px;
-        height: 26px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        -webkit-tap-highlight-color: transparent;
-        touch-action: manipulation;
-      }
-      .timeline-zoom-btn ha-icon {
-        --mdc-icon-size: 16px;
-        pointer-events: none;
-      }
-      .timeline-zoom-btn:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--accent) 14%, transparent);
-        color: var(--accent);
-      }
-      .timeline-zoom-btn:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
       }
       .timeline-track {
         position: relative;
@@ -7292,103 +7166,6 @@ class FrigateVisionCard extends LitElement {
         margin-top: 5px;
         transform: translateX(-50%);
       }
-      .timeline-marker {
-        --marker-color: var(--accent);
-        position: relative;
-        width: 100%;
-        display: flex;
-        gap: 10px;
-        align-items: stretch;
-        padding: 6px;
-        background: var(--ha-card-background, var(--card-background-color, #fff));
-        border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.2));
-        border-radius: 8px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-        cursor: pointer;
-        transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
-        overflow: hidden;
-        box-sizing: border-box;
-      }
-      .timeline-marker:hover {
-        border-color: var(--marker-color);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
-      }
-      .timeline-marker-thumb {
-        position: relative;
-        flex: 0 0 auto;
-        width: 60px;
-        height: 60px;
-        overflow: hidden;
-        border-radius: 6px;
-        background: color-mix(in srgb, var(--text-primary) 8%, transparent);
-      }
-      .timeline-marker-img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-      }
-      .timeline-marker-thumb.placeholder,
-      .timeline-marker-img.placeholder {
-        background:
-          linear-gradient(135deg,
-            color-mix(in srgb, var(--text-primary) 12%, transparent),
-            color-mix(in srgb, var(--text-primary) 5%, transparent));
-      }
-      .timeline-marker-info {
-        flex: 1 1 auto;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 3px;
-        padding: 1px 0;
-        color: var(--primary-text-color, var(--text-primary));
-      }
-      .timeline-marker-info-top {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-height: 18px;
-      }
-      .timeline-marker-info-top .chip {
-        font-size: 0.68em;
-        padding: 2px 7px 2px 6px;
-        flex-shrink: 0;
-      }
-      .timeline-marker-info-top .chip .chip-icon {
-        --mdc-icon-size: 12px;
-      }
-      .timeline-marker-title {
-        flex: 1 1 auto;
-        min-width: 0;
-        font-size: 0.85em;
-        font-weight: 600;
-        line-height: 1.2;
-        color: var(--primary-text-color, var(--text-primary));
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      /* Time + description share one block, clamped to two lines */
-      .timeline-marker-meta {
-        font-size: 0.74em;
-        line-height: 1.35;
-        color: var(--secondary-text-color, var(--text-secondary));
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        word-break: break-word;
-      }
-      .timeline-marker-time {
-        font-variant-numeric: tabular-nums;
-        font-weight: 600;
-        color: var(--primary-text-color, var(--text-primary));
-        opacity: 0.85;
-      }
-      .timeline-marker-desc {
-        opacity: 0.95;
-      }
       /* Slimmer snapshot in the timeline list to fit narrower split panes */
       .timeline-event-list .row .snap {
         flex: 0 0 84px;
@@ -7401,33 +7178,6 @@ class FrigateVisionCard extends LitElement {
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
-      }
-
-      .timeline-debug {
-        margin-top: 6px;
-        padding: 6px 10px;
-        background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-        border-radius: 6px;
-        font-size: 0.72em;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        color: var(--text-secondary);
-        line-height: 1.45;
-      }
-      .timeline-debug-row {
-        display: flex;
-        gap: 6px;
-        align-items: baseline;
-      }
-      .timeline-debug-key {
-        flex-shrink: 0;
-        font-weight: 600;
-      }
-      .timeline-debug-val {
-        flex: 1;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        word-break: break-all;
       }
       .timeline-empty {
         padding: 12px;
@@ -8390,6 +8140,20 @@ class FrigateVisionCardEditor extends LitElement {
   }
 }
 
+const customReplyId = id => typeof id === "string" && /^[0-9a-f]{32}$/.test(id);
+
+async function doorbellReplyRequest(hass, stream, replyId) {
+  const camera = frigateCameraGroups(hass).get(stream?.client)?.get(stream?.camera?.toLowerCase());
+  if (!camera || camera.ambiguous || stream.redirected || !hass?.callWS || hass.connected === false) {
+    if (replyId) throw new Error("Doorbell reply unavailable");
+    return { replies: null };
+  }
+  return hass.callWS({
+    type: "frigate_vision/doorbell_replies", entity_id: camera.entityId, instance_id: stream.client,
+    ...(replyId ? { reply_id: replyId } : {}),
+  });
+}
+
 // A manual alias can belong to a different camera, and the same alias can
 // exist on different NVRs. Never infer a physical control target from it.
 async function streamMatchesCamera(hass, stream) {
@@ -8430,20 +8194,21 @@ function containingDialog(element) {
   return null;
 }
 
-function renderDoorbell(hass, config, cameraId, live, talkState, talkMuted, talkAudioBlocked, t, doorbell, embedded = false) {
+function renderDoorbell(hass, config, cameraId, live, talkState, talkMuted, talkAudioBlocked, t, doorbell, embedded = false, cameraAudio = null) {
   if (!hasDoorbellOverlay(config, doorbell)) return "";
-  return html`<frigate-vision-doorbell .hass=${hass} .cameraId=${cameraId} .controller=${live}
+  return html`<frigate-vision-doorbell .hass=${hass} .cameraId=${cameraId} .instanceId=${config.frigate_client_id} .controller=${live}
     .settings=${doorbell} .talkState=${talkState} .talkMuted=${talkMuted} .talkAudioBlocked=${talkAudioBlocked} .t=${t} .embedded=${embedded}
-    .ringOnMount=${embedded && config.doorbell_ring_on_mount === true}></frigate-vision-doorbell>`;
+    .cameraAudio=${cameraAudio} .ringOnMount=${embedded && config.doorbell_ring_on_mount === true}></frigate-vision-doorbell>`;
 }
 
 class FrigateVisionDoorbell extends LitElement {
   static properties = {
-    hass: { attribute: false }, cameraId: {}, controller: { attribute: false },
+    hass: { attribute: false }, cameraId: {}, instanceId: { attribute: false }, controller: { attribute: false },
     settings: { attribute: false }, talkState: {}, talkMuted: { attribute: false }, talkAudioBlocked: { attribute: false }, t: { attribute: false },
-    embedded: { attribute: false }, ringOnMount: { attribute: false },
+    embedded: { attribute: false }, ringOnMount: { attribute: false }, cameraAudio: { attribute: false },
     _incoming: { state: true }, _menu: { state: true }, _reply: { state: true },
     _failed: { state: true }, _triedAnswer: { state: true }, _fullscreen: { state: true },
+    _choices: { state: true },
   };
 
   connectedCallback() {
@@ -8496,7 +8261,7 @@ class FrigateVisionDoorbell extends LitElement {
       const observer = this._surfaceObserver = new IntersectionObserver(([entry]) => {
         if (this._surfaceObserver !== observer) return;
         this._surfaceVisible = entry.isIntersecting;
-        if (!this._surfaceVisible && this._incoming) this._dismiss();
+        if (!this._surfaceVisible) this._dismiss();
         else if (this._surfaceVisible) this._maybeRingOnMount();
       });
       // A dialog or container can be closed/hidden without removing the card.
@@ -8505,17 +8270,19 @@ class FrigateVisionDoorbell extends LitElement {
     if (changed.has("_menu") && this._menu) {
       const menu = this._positionMenu();
       menu?.showPopover?.();
-      if (this._focusReplyMenu) this.renderRoot.querySelector(".replies button")?.focus();
     }
+    if (this._menu && changed.has("_choices") && this._focusReplyMenu) this.renderRoot.querySelector(".replies button")?.focus();
     if (this._incoming && changed.get("talkState") === "sending" && this.talkState !== "sending") this._armExpiry();
     const connection = this.hass?.connection;
     const { entity, from, to } = this.settings || {};
-    const key = JSON.stringify([this.cameraId, entity, from, to]);
+    const key = this._callKey();
     if (this.isConnected && connection?.subscribeEvents && this.hass.connected !== false) {
       if (this._subscription?.connection === connection && this._subscription.key === key &&
           this._subscription.controller === this.controller) { this._maybeRingOnMount(); return; }
       this._unsubscribe();
-      const sub = this._subscription = { connection, key, controller: this.controller };
+      let calls = doorbellCalls.get(connection);
+      if (!calls) doorbellCalls.set(connection, calls = new Map());
+      const sub = this._subscription = { connection, calls, key, controller: this.controller };
       // Home Assistant automatically resubscribes on reconnect. The server sends
       // only new state_changed events, unlike frontend state snapshots/baselines.
       sub.offline = () => { sub.disconnected = this._mountChecked = true; this._dismiss(sub.controller); };
@@ -8525,12 +8292,11 @@ class FrigateVisionDoorbell extends LitElement {
       connection.subscribeEvents((event) => {
         if (this._subscription !== sub || sub.disconnected || !this.isConnected || this.hass?.connected === false ||
             this.controller !== sub.controller || (sub.controller?.cameraId && sub.controller.cameraId !== this.cameraId) ||
-            this.settings?.entity !== entity || this.settings?.from !== from || this.settings?.to !== to || document.hidden) return;
+            this._callKey() !== sub.key || document.hidden) return;
         const data = event?.data;
         if (data?.entity_id === entity && data.old_state?.state === from && data.new_state?.state === to && this._surfaceVisible !== false) {
           this._mountChecked = true;
-          const changed = data.new_state.last_changed;
-          if (!this.ringOnMount || !Number.isFinite(Date.parse(changed)) || this._claimPopupEvent(changed)) this._ring();
+          this._receiveRing(data.new_state.last_changed);
         }
       }, "state_changed").then((unsub) => {
         if (this._subscription === sub) {
@@ -8548,31 +8314,57 @@ class FrigateVisionDoorbell extends LitElement {
     }
   }
 
-  _claimPopupEvent(changed) {
-    const stamp = Date.parse(changed);
-    if (!Number.isFinite(stamp)) return false;
-    const connection = this._subscription.connection;
-    let events = popupDoorbellEvents.get(connection);
-    if (!events) popupDoorbellEvents.set(connection, events = new Map());
-    const now = Date.now();
-    for (const [key, timestamp] of events) if (now - timestamp > DOORBELL_RING_MS) events.delete(key);
-    const key = JSON.stringify([this.controller?.playbackTarget?.client, this.cameraId, this.settings.entity, this.settings.to]);
-    if (events.get(key) === stamp) return false;
-    events.set(key, stamp);
-    return true;
+  _callKey() {
+    const { entity, from, to } = this.settings || {};
+    return JSON.stringify([this.instanceId, this.cameraId, entity, from, to]);
+  }
+
+  _resumeMutedCall(record) {
+    if (this._incoming || !record?.muted || record.attached || record.closed) return;
+    const remaining = record.expiresAt - Date.now();
+    if (remaining > 0) this._ring(record, remaining);
+  }
+
+  _receiveRing(stamp, onMount = false) {
+    const time = Date.parse(stamp);
+    if (!Number.isFinite(time)) {
+      // Only subscribed edges can trigger a call without a comparable identity.
+      if (!onMount && !this._incoming) this._ring();
+      return;
+    }
+    const { calls, key } = this._subscription;
+    const previous = calls.get(key);
+    // HA frontend snapshots can be rounded to milliseconds. Alias a matching
+    // snapshot to the edge, but keep two fully identified live edges distinct.
+    if (previous && (previous.stamp === stamp || (previous.onMount || onMount) && previous.time === time)) {
+      if (!onMount && previous.onMount) Object.assign(previous, { stamp, onMount: false });
+      this._resumeMutedCall(previous);
+      return;
+    }
+    const age = Date.now() - time;
+    if (age < -DOORBELL_CLOCK_SKEW_MS || age >= DOORBELL_RING_MS) return;
+    // Keep the exact HA timestamp, including fractions finer than a millisecond.
+    if (previous && (time < previous.time || (time === previous.time && stamp < previous.stamp))) return;
+    // A new press can replace a silenced unanswered call, but not take over a conversation.
+    if (this._incoming && (!this._incoming.muted || this.controller?.talkRequested)) return;
+    if (previous?.attached && this._incoming?.record !== previous) return;
+    if (this._incoming) this._dismiss(this.controller, { keepCameraAudio: true });
+    clearTimeout(previous?.cleanup);
+    const record = { stamp, time, onMount, muted: false, attached: false, closed: false };
+    calls.set(key, record);
+    this._ring(record, DOORBELL_RING_MS - Math.max(0, age));
   }
 
   _maybeRingOnMount() {
     const sub = this._subscription;
-    if (!this.ringOnMount || this._mountChecked || !sub?.unsubscribe || sub.disconnected ||
-        this._surfaceVisible === false || document.hidden || this.hass.connected === false) return;
+    if (this._mountChecked || !sub?.unsubscribe || sub.disconnected || this._surfaceVisible === false ||
+        document.hidden || this.hass.connected === false) return;
     const state = this.hass.states?.[this.settings.entity];
-    if (!state) return;
-    this._mountChecked = true;
-    const age = Date.now() - Date.parse(state.last_changed);
-    if (state.state === this.settings.to && age >= -2000 && age < DOORBELL_RING_MS && this._claimPopupEvent(state.last_changed)) {
-      this._ring(DOORBELL_RING_MS - Math.max(0, age));
-    }
+    if (this.ringOnMount && state && state.state === this.settings.to) this._receiveRing(state.last_changed, true);
+    // A momentary sensor may already have reset; the known muted call can
+    // still be answered. This never starts a new ringtone from a baseline.
+    this._resumeMutedCall(sub.calls.get(sub.key));
+    if (state || this._incoming) this._mountChecked = true;
   }
 
   _ownFullscreen() {
@@ -8609,13 +8401,14 @@ class FrigateVisionDoorbell extends LitElement {
     sub?.connection.removeEventListener?.("disconnected", sub.offline);
     sub?.connection.removeEventListener?.("ready", sub.online);
     sub?.unsubscribe?.().catch(() => {});
-    this._dismiss(sub?.controller);
+    this._dismiss(sub?.controller, { preserveMuted: true });
   }
 
-  _ring(duration = DOORBELL_RING_MS) {
-    if (this._incoming || (this.embedded && this._surfaceVisible === false)) return;
-    this._incoming = {};
+  _ring(record = null, duration = DOORBELL_RING_MS) {
+    this._incoming = { record, muted: !!record?.muted };
+    if (record) record.attached = true;
     this._armExpiry(duration);
+    if (this._incoming.muted) return;
     try {
       const audio = this._ringAudio = new Audio(doorbellAudioUrl("ring"));
       audio.loop = true;
@@ -8626,6 +8419,12 @@ class FrigateVisionDoorbell extends LitElement {
   _armExpiry(duration = DOORBELL_RING_MS) {
     clearTimeout(this._expires);
     this._expires = setTimeout(() => this._dismiss(), duration);
+    const record = this._incoming?.record;
+    const { calls, key } = this._subscription || {};
+    if (record && calls?.get(key) === record) {
+      record.expiresAt = Date.now() + duration;
+      retainDoorbellCall(calls, key, record);
+    }
   }
 
   _silence() {
@@ -8633,17 +8432,37 @@ class FrigateVisionDoorbell extends LitElement {
     this._ringAudio = null;
   }
 
-  _dismiss(controller = this.controller) {
+  _dismiss(controller = this.controller, { preserveMuted = false, keepCameraAudio = false } = {}) {
     clearTimeout(this._expires);
+    this._expires = null;
     this._silence();
+    const record = this._incoming?.record;
+    if (record) {
+      record.attached = false;
+      record.closed = !preserveMuted || !record.muted || this._triedAnswer;
+      if (!record.closed) this._mountChecked = false;
+    }
     this._incoming = this._menu = this._failed = this._triedAnswer = false;
-    this._reply = null;
-    if (controller?.talkRequested) controller.stopTalk();
+    this._reply = this._choiceRequest = null;
+    if (controller?.talkRequested || this.embedded) controller?.stopTalk();
+    if (this.embedded && !keepCameraAudio) {
+      controller?.muteCameraAudio({ resume: this.isConnected && this._surfaceVisible !== false && !document.hidden });
+    }
     controller?.stopAnnouncement();
   }
 
+  _acceptIncoming() {
+    // A single-camera call can adopt an idle mic, but cannot re-answer.
+    if (!this._incoming || (this.controller?.talkRequested && (!this.embedded || this._triedAnswer))) return;
+    if (this._reply) {
+      this._reply = null; // Invalidate completion before cancelling the media attempt.
+      this.controller?.stopAnnouncement();
+    }
+    return this._answer();
+  }
+
   async _answer() {
-    if (!this._incoming || this._reply || this.controller?.talkRequested) return;
+    if (!this._incoming || this._reply || (this.controller?.talkRequested && (!this.embedded || this._triedAnswer))) return;
     this._focusDismiss();
     this._silence();
     this._menu = this._failed = false;
@@ -8661,40 +8480,107 @@ class FrigateVisionDoorbell extends LitElement {
     this.renderRoot.querySelector(".dismiss")?.focus({ preventScroll: true });
   }
 
+  async _toggleReplies(event) {
+    this._menu = !this._menu;
+    if (!this._menu) return;
+    this._focusReplyMenu = event.detail === 0;
+    this._choices = null;
+    const call = this._incoming, target = this.controller?.playbackTarget;
+    const request = this._choiceRequest = {};
+    let choices;
+    try {
+      const result = await doorbellReplyRequest(this.hass, target);
+      choices = Array.isArray(result?.replies) ? result.replies.slice(0, 3).filter(
+        item => customReplyId(item?.id) && typeof item.text === "string" && item.text.trim()
+      ) : Object.entries(DOORBELL_REPLIES).map(([id, text]) => ({ id, text, bundled: true }));
+    } catch (err) {
+      // A stale/pre-upgrade backend has no command; built-in assets still work.
+      if (err?.code === "unknown_command") choices = Object.entries(DOORBELL_REPLIES).map(([id, text]) => ({ id, text, bundled: true }));
+      else choices = [];
+    }
+    if (this._choiceRequest === request && this._incoming === call && this.controller?.playbackTarget === target) {
+      this._choices = choices;
+      this.updateComplete.then(() => { if (this._menu) this._positionMenu(); });
+    }
+  }
+
   async _playReply(reply) {
     if (!this._incoming || this._reply || this.controller?.talkRequested) return;
     this._focusDismiss();
+    this._incoming.muted = true;
+    if (this._incoming.record) this._incoming.record.muted = true;
     this._silence();
     this._menu = this._failed = false;
-    const request = { reply };
-    this._reply = request;
-    clearTimeout(this._expires);
-    const sent = await this.controller?.playDoorbellReply(reply);
+    const request = this._reply = {};
+    this._armExpiry(DOORBELL_REPLY_TIMEOUT_MS);
+    let sent = false;
+    try { sent = await this.controller?.playDoorbellReply(reply); } catch {}
     if (this._reply !== request) return;
     this._reply = null;
-    if (sent) this._dismiss();
-    else { this._failed = true; this._armExpiry(); }
+    this._failed = !sent;
+    this._armExpiry();
+  }
+
+  _toggleIdleTalk() {
+    if (this.controller?.talkRequested) this.controller.stopTalk();
+    else if (!this._incoming && !document.hidden && this._surfaceVisible !== false) {
+      this.controller?.startTalk({ verifyTarget: true });
+    }
+  }
+
+  _toggleCameraAudio() {
+    if (this.cameraAudio === "on") this.controller?.muteCameraAudio({ resume: true });
+    else if (!document.hidden && this._surfaceVisible !== false) this.controller?.enableCameraAudio();
+  }
+
+  _renderIndependentAudio(d, talk, manualTalk) {
+    if (!this.embedded) return "";
+    const a = this.t?.doorbellAudio || STRINGS.en.doorbellAudio;
+    const listening = this.cameraAudio === "on";
+    const showMic = !this._incoming || manualTalk;
+    const micLabel = manualTalk ? talk.stop : a.start;
+    return html`<div class="independent-audio">
+      <div class="audio-buttons">
+        ${showMic ? html`<button type="button" class="idle-mic" aria-label=${micLabel} title=${micLabel}
+          aria-describedby=${talk[this.talkState] ? "idle-mic-status" : ""}
+          @click=${this._toggleIdleTalk}>${doorbellMicIcon(this.talkState !== "sending")}</button>` : ""}
+        ${this.cameraAudio != null ? html`<button type="button" class="speaker" aria-label=${a.speaker}
+          aria-pressed=${String(listening)} title=${listening ? a.mute : d.listen}
+          aria-describedby=${this.cameraAudio === "blocked" ? "speaker-status" : ""}
+          @click=${this._toggleCameraAudio}>${doorbellSpeakerIcon(!listening)}</button>` : ""}
+      </div>
+      ${showMic && talk[this.talkState] ? html`<span id="idle-mic-status" class="status" role="status">${talk[this.talkState]}</span>` : ""}
+      ${this.cameraAudio === "blocked" ? html`<span id="speaker-status" class="status" role="status">${d.listenBlocked}</span>` : ""}
+    </div>`;
   }
 
   render() {
     const d = this.t?.doorbell || STRINGS.en.doorbell;
+    const talk = this.t?.talk || STRINGS.en.talk;
+    const manualTalk = this.embedded && !this._triedAnswer && (this.talkState === "pending" || this.talkState === "sending");
+    const audio = this._renderIndependentAudio(d, talk, manualTalk);
     const fullscreenLabel = this._fullscreen ? d.exitFullscreen : d.fullscreen;
-    const fullscreen = canFullscreenPlayer() && (this._incoming || !this.embedded || this._fullscreen)
+    const fullscreen = canFullscreenPlayer()
       ? html`<button type="button" class="fullscreen" aria-label=${fullscreenLabel} title=${fullscreenLabel}
           @click=${this._toggleFullscreen}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <path d=${this._fullscreen ? "M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5" : "M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"} />
           </svg></button>` : "";
-    if (!this._incoming) return fullscreen;
-    const talk = this.t?.talk || STRINGS.en.talk;
+    return html`${audio}${fullscreen}${this._renderCall(d, talk, manualTalk)}`;
+  }
+
+  _renderCall(d, talk, manualTalk) {
+    if (!this._incoming) return "";
     const state = this._triedAnswer ? this.talkState : "idle";
     const sending = state === "sending", pending = state === "pending";
-    const busy = pending || sending || !!this._reply;
-    const ringing = !this._triedAnswer && !this._failed && !busy;
-    const exitLabel = ringing ? d.decline : sending || this._reply ? d.end : pending ? d.cancel : d.dismiss;
+    const canAnswer = !pending && !sending;
+    const waiting = !this._triedAnswer && !this._reply;
+    const ringing = waiting && !this._incoming.muted;
+    const exitLabel = waiting ? d.decline : sending || this._reply ? d.end : pending ? d.cancel : d.dismiss;
     const muted = sending && !!this.talkMuted;
-    const status = this._reply ? d.playing : this._failed ? d.failed : muted ? d.muted : talk[state] || d.incoming;
-    return html`${fullscreen}<div class="call" ?data-ringing=${ringing} @keydown=${(e) => {
+    const incoming = this._incoming.muted ? d.silenced : d.incoming;
+    const status = this._reply ? d.playing : this._failed ? d.failed : muted ? d.muted : talk[state] || incoming;
+    return html`<div class="call" ?data-waiting=${waiting} ?data-ringing=${ringing} @keydown=${(e) => {
       if (e.key !== "Escape") return;
       e.stopPropagation();
       if (this._menu) {
@@ -8708,20 +8594,23 @@ class FrigateVisionDoorbell extends LitElement {
           @click=${() => { this._focusDismiss(); this.controller?.enableTalkAudio(); }}>${d.listen}</button>` : ""}
       <div class="buttons">
         <button type="button" class="dismiss" ?data-sending=${sending} aria-label=${exitLabel} @click=${() => this._dismiss()}>
-          ${ringing || sending ? doorbellHandset() : exitLabel}
+          ${waiting || sending ? doorbellHandset() : exitLabel}
         </button>
         ${sending ? html`<button type="button" class="mic-toggle" aria-label=${d.mute}
           aria-pressed=${String(muted)} title=${muted ? d.unmute : d.mute}
           @click=${() => this.controller?.toggleTalkMute()}>${doorbellMicIcon(muted)}</button>` : ""}
-        ${!busy ? html`
-          <button type="button" class="more" title=${d.replies} aria-label=${d.replies} aria-expanded=${String(!!this._menu)}
-            aria-controls="replies" @click=${(e) => { this._focusReplyMenu = e.detail === 0; this._menu = !this._menu; }}>…</button>
-          <button type="button" class="phone" aria-label=${d.answer} title=${d.answer} @click=${this._answer}>
+        ${canAnswer && !this._reply ? html`
+          <button type="button" class="more" title=${d.replies} aria-label=${d.replies} aria-expanded=${String(!!this._menu)} ?disabled=${manualTalk}
+            aria-controls="replies" @click=${this._toggleReplies}>…</button>` : ""}
+        ${canAnswer ? html`
+          <button type="button" class="phone" aria-label=${d.answer} title=${d.answer} @click=${this._acceptIncoming}>
             ${doorbellHandset(true)}
           </button>` : ""}
         ${this._menu ? html`<div id="replies" class="replies" popover="auto" aria-label=${d.replies}
           @toggle=${(e) => { if (e.newState === "closed" && e.target.isConnected) this._menu = false; }}>
-          ${Object.entries(DOORBELL_REPLIES).map(([id, text]) => html`<button lang="de" type="button" @click=${() => this._playReply(id)}>${text}</button>`)}
+          ${this._choices === null ? html`<span class="reply-message" role="status">${d.loadingReplies}</span>` :
+            this._choices?.length ? this._choices.map(({ id, text, bundled }) => html`<button lang=${bundled ? 'de' : ''} type="button" @click=${() => this._playReply(id)}>${text}</button>`) :
+              html`<span class="reply-message" role="status">${d.repliesUnavailable}</span>`}
         </div>` : ""}
       </div>
     </div>`;
@@ -8736,6 +8625,11 @@ class FrigateVisionDoorbell extends LitElement {
     .fullscreen { position: absolute; inset-inline-start: 0; top: 8px; pointer-events: auto;
       display: grid; place-items: center; border-radius: 50%; background: rgb(16 22 28 / .8); }
     .fullscreen svg { inline-size: 23px; block-size: 23px; }
+    .independent-audio { position: absolute; inset: 8px 0 auto; display: grid; justify-items: end; gap: 4px;
+      font: 13px/1.3 system-ui, sans-serif; }
+    .audio-buttons { display: flex; gap: 5px; pointer-events: auto; }
+    .audio-buttons button { display: grid; place-items: center; border-radius: 50%; background: rgb(16 22 28 / .8); }
+    button:disabled { opacity: .55; cursor: default; }
     .status { max-width: min(20rem, 60vw); padding: 4px 8px; background: #121212eb; border-radius: 6px; }
     .buttons { position: relative; display: flex; align-items: center; gap: 5px; pointer-events: auto; }
     button { cursor: pointer; color: inherit; border: 0; border-radius: 8px; background: var(--neutral);
@@ -8754,17 +8648,17 @@ class FrigateVisionDoorbell extends LitElement {
     .mic-toggle[aria-pressed=true] { background: var(--ink); color: var(--neutral); }
     .call[data-ringing] .status { position: absolute; inline-size: 1px; block-size: 1px;
       padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .call[data-ringing] .buttons { gap: 9px; }
-    .call[data-ringing] .buttons > button { display: grid; place-items: center; border: 1px solid rgb(255 255 255 / .48);
+    .call[data-waiting] .buttons { gap: 9px; }
+    .call[data-waiting] .buttons > button { display: grid; place-items: center; border: 1px solid rgb(255 255 255 / .48);
       border-radius: 50%; padding: 0; box-shadow: 0 2px 8px rgb(0 0 0 / .45); }
-    .call[data-ringing] .buttons > button:focus-visible { box-shadow: 0 0 0 6px var(--edge); }
-    .call[data-ringing] :is(.phone, .dismiss) { inline-size: 52px; block-size: 52px; }
-    .call[data-ringing] .dismiss { margin-inline-end: 8px; background: var(--decline); }
-    .call[data-ringing] .more { inline-size: 44px; block-size: 44px; }
+    .call[data-waiting] .buttons > button:focus-visible { box-shadow: 0 0 0 6px var(--edge); }
+    .call[data-waiting] :is(.phone, .dismiss) { inline-size: 52px; block-size: 52px; }
+    .call[data-waiting] .dismiss { margin-inline-end: 8px; background: var(--decline); }
+    .call[data-waiting] .more { inline-size: 44px; block-size: 44px; }
     @container (max-width: 195px) {
-      .call[data-ringing] .buttons { gap: 4px; }
-      .call[data-ringing] :is(.phone, .dismiss) { inline-size: 44px; block-size: 44px; }
-      .call[data-ringing] .dismiss { margin-inline-end: 0; }
+      .call[data-waiting] .buttons { gap: 4px; }
+      .call[data-waiting] :is(.phone, .dismiss) { inline-size: 44px; block-size: 44px; }
+      .call[data-waiting] .dismiss { margin-inline-end: 0; }
     }
     .replies { position: absolute; inset: auto 0 calc(100% + 6px) auto; z-index: 1;
       width: max-content; max-width: min(16rem, 70vw); padding: 4px; color: var(--ink); background: var(--neutral);
@@ -8935,6 +8829,7 @@ class FrigateVisionLiveTile extends LitElement {
       clipLoadToken: { attribute: false },
       clipAttemptId: { attribute: false },
       doorbellOnly: { attribute: false },
+      _cameraAudio: { state: true },
       _clipMode: { state: true },
       _talkState: { state: true },
       _talkMuted: { state: true },
@@ -9221,6 +9116,7 @@ class FrigateVisionLiveTile extends LitElement {
     if (this._lc) return this._lc;
     this._lc = new LivestreamController({
       logPrefix: "[FrigateVisionTile Live]",
+      independentAudio: this.doorbellOnly,
       failedMessage: this.t?.live_failed,
       getConfig: () => this.cardConfig,
       getHass: () => this.hass,
@@ -9240,6 +9136,7 @@ class FrigateVisionLiveTile extends LitElement {
     if ("talkAudioBlocked" in patch) this._talkAudioBlocked = patch.talkAudioBlocked;
     if ("error" in patch) this._error = patch.error ?? null;
     if ("mjpegUrl" in patch) this._mjpegSignedUrl = patch.mjpegUrl ?? null;
+    if ("cameraAudio" in patch) this._cameraAudio = patch.cameraAudio;
   }
 
   _start() {
@@ -9318,7 +9215,7 @@ class FrigateVisionLiveTile extends LitElement {
               : html`<div class="loading">${t.live_connecting || "…"}</div>`)
           : html`<video class="player" autoplay playsinline muted
               controlslist=${hasDoorbellOverlay(cfg, e.doorbell) && canFullscreenPlayer() ? "nofullscreen" : ""}
-              ?controls=${!this.doorbellOnly || this._talkState === "sending"}></video>`}
+              ?controls=${!this.doorbellOnly}></video>`}
         ${showLiveControls ? html`
           <div class="live-controls live-controls--${liveControlsPos}">
             <span class="live-cam-name">${name}</span>
@@ -9335,7 +9232,8 @@ class FrigateVisionLiveTile extends LitElement {
           ${hasHdSd && showHdSd && hdSdPos === "top" ? this._hdButton() : ""}
         </div>` : ""}
         ${this._provider && !this._loading && !this._error
-          ? renderDoorbell(this.hass, cfg, this.cameraId, this._lc, this._talkState, this._talkMuted, this._talkAudioBlocked, t, e.doorbell, this.doorbellOnly) : ""}
+          ? renderDoorbell(this.hass, cfg, this.cameraId, this._lc, this._talkState, this._talkMuted, this._talkAudioBlocked, t, e.doorbell,
+              this.doorbellOnly, this.doorbellOnly && this._provider !== "mjpeg" ? this._cameraAudio || "off" : null) : ""}
         ${hasHdSd && showHdSd && hdSdPos === "bottom" ? html`
           <div class="player-top-buttons hd-sd-wrap--bottom">${this._hdButton()}</div>` : ""}
       </div>
