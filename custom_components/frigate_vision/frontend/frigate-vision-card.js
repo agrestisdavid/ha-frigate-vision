@@ -6448,6 +6448,8 @@ class FrigateVisionCard extends LitElement {
         flex: 1 1 0;
         min-height: 0;
         overflow-y: auto;
+        /* overflow-y alone also makes the x axis scrollable. */
+        overflow-x: hidden;
         -webkit-overflow-scrolling: touch;
         border-top: 8px solid transparent;
         border-bottom: 8px solid transparent;
@@ -6512,6 +6514,10 @@ class FrigateVisionCard extends LitElement {
         white-space: nowrap;
         letter-spacing: 0.1px;
         border: 1px solid transparent;
+        /* A long label must shrink with a narrow row, not widen the list. */
+        box-sizing: border-box;
+        max-width: 100%;
+        min-width: 0;
       }
       .chip-icon {
         --mdc-icon-size: 15px;
@@ -6519,6 +6525,9 @@ class FrigateVisionCard extends LitElement {
       }
       .chip-text {
         white-space: nowrap;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .chip-soft {
         background: color-mix(in srgb, var(--chip-color) 15%, transparent);
@@ -7005,6 +7014,7 @@ class FrigateVisionCard extends LitElement {
         min-width: 0;
         min-height: 0;
         overflow-y: auto;
+        overflow-x: hidden;
         -webkit-overflow-scrolling: touch;
         display: flex;
         flex-direction: column;
