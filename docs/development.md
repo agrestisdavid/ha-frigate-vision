@@ -255,6 +255,23 @@ stable-only; never describe manual checks as already completed.
 Never publish a release from manually copied Home Assistant files. Subsequent
 fixes should use a new GitHub tag and HACS version.
 
+## Version 0.5.2
+
+- Event rows stay inside a narrow Card, for example in a dashboard pop-up: a
+  long label is shortened with an ellipsis, and the event list and the
+  timeline event list no longer scroll sideways.
+- Multiview tiles show the same readable camera name as the single live view
+  when no display name is configured, for example *Front Door Cam* instead of
+  `front_door-cam`. A configured name still takes precedence.
+- Document the 0.4.2 fullscreen behavior and
+  [a talk alias that is configured but offers no microphone](troubleshooting.md#the-talk-alias-is-configured-but-no-microphone-appears).
+- Include the development updates to Ruff **0.17.6**, PyYAML **6.0.4**,
+  Material for MkDocs **9.8.2** and the hassfest action already merged since
+  0.5.1.
+- No change to configuration, entities, services, events or the notification
+  Blueprint. Update in HACS, restart HA and reload the dashboard; no Blueprint
+  re-import or configuration migration is required from 0.5.1.
+
 ## Version 0.5.1
 
 - Internal cleanup without changed behavior: remove unused Card styles and
