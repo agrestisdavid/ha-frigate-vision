@@ -1698,6 +1698,44 @@ test("opt-in popup can take over a recent ring on mount; the panel, stale snapsh
   assert.equal(await page.evaluate(() => window.gumRequests), 0);
 });
 
+test("event rows stay inside a narrow pop-up, even with a label wider than the row", async (t) => {
+  const page = await openRuntimePage(t, { viewport: { width: 1440, height: 932 } });
+  // Content widths of a Bubble Card pop-up: 540 px desktop shell and a 390 px phone.
+  for (const width of [504, 354]) {
+    const result = await page.evaluate(async (width) => {
+      document.body.replaceChildren();
+      // Same nesting as the pop-up: fixed, transformed shell > scrolling flex column > 12-column grid cell.
+      const shell = document.createElement("div");
+      shell.style.cssText = `position:fixed;top:56px;bottom:0;left:20px;width:${width + 36}px;display:flex;flex-direction:column;transform:translate3d(0,0,0)`;
+      const scroller = document.createElement("div");
+      scroller.style.cssText = "display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:auto;padding:18px;box-sizing:border-box";
+      const grid = document.createElement("div");
+      grid.style.cssText = "display:grid;grid-template-columns:repeat(12,minmax(0,1fr));flex-shrink:0";
+      const cell = document.createElement("div");
+      cell.style.gridColumn = "span 12";
+      const card = document.createElement("frigate-vision-card");
+      card.setConfig({ show_title: false, mobile_height: "63cqh", desktop_height: "75.45cqh", initial_events: 999,
+        cameras: { gate: { name: "Gate" } }, live_autostart: false });
+      card._events = Array.from({ length: 12 }, (_, index) => ({ _eventId: `event-${index}`, _camera: "gate",
+        _label: "delivery_vehicle_with_a_synthetic_label_that_is_far_wider_than_any_event_row_in_a_popup",
+        _ts: new Date(), _frigate: { description: "A synthetic vehicle stops in front of the synthetic gate." } }));
+      card._snapshotUrl = () => null; // only render synthetic geometry, never load a picture
+      cell.append(card); grid.append(cell); scroller.append(grid); shell.append(scroller); document.body.append(shell);
+      await card.updateComplete;
+      const root = card.renderRoot;
+      const wrap = root.querySelector(".is-stacked > .right .list-wrap");
+      const wide = [...root.querySelectorAll(".list-wrap, .list, .row, .text, .title-line")]
+        .filter((element) => element.scrollWidth > element.clientWidth).map((element) => element.className);
+      const chip = root.querySelector(".row .chip").getBoundingClientRect();
+      const text = root.querySelector(".row .text").getBoundingClientRect();
+      return { cardWidth: Math.round(card.getBoundingClientRect().width), wide, overflowX: getComputedStyle(wrap).overflowX,
+        rows: root.querySelectorAll(".list > .row").length, chipInside: chip.right <= text.right + 0.5, chipWidth: chip.width };
+    }, width);
+    assert.deepEqual(result, { cardWidth: width, wide: [], overflowX: "hidden", rows: 12, chipInside: true, chipWidth: result.chipWidth });
+    assert.ok(result.chipWidth > 40, "the shortened label stays readable");
+  }
+});
+
 test("mixed Ultra-Wide tiles span responsive grid rows without overflow or distorted media", async (t) => {
   const page = await openRuntimePage(t);
   const scenarios = [
