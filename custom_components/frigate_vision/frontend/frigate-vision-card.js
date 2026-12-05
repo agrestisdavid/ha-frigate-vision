@@ -1,4 +1,4 @@
-const CARD_VERSION = "0.5.2";
+const CARD_VERSION = "0.5.3";
 
 const VALID_LIVE_PROVIDERS = ["auto", "go2rtc", "mjpeg", "off"];
 const VALID_GO2RTC_MODES = ["webrtc", "mse", "mp4", "hls", "mjpeg"];
@@ -2710,9 +2710,14 @@ class FrigateVisionCard extends LitElement {
     const lay = this._config?.multiview
       ? (this._config.multiview_layout || "auto")
       : (this._config?.layout ?? "auto");
-    if (lay === "split") return true;
+    const breakpoint = this._config?.desktop_breakpoint || 800;
+    if (lay === "split") {
+      // Keep the requested split until the first width measurement. In a narrow
+      // pop-up the snapshot can otherwise leave no room for the event text.
+      return this._cardWidth === 0 || this._cardWidth >= breakpoint;
+    }
     if (lay === "stacked") return false;
-    return this._cardWidth >= (this._config?.desktop_breakpoint || 800);
+    return this._cardWidth >= breakpoint;
   }
 
   _cssSize(value) {
@@ -6488,6 +6493,8 @@ class FrigateVisionCard extends LitElement {
       .text {
         flex: 1;
         min-width: 0;
+        /* A dashboard custom field can inherit nowrap; event prose must wrap. */
+        white-space: normal;
         cursor: pointer;
       }
       .title-line {

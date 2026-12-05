@@ -1736,6 +1736,121 @@ test("event rows stay inside a narrow pop-up, even with a label wider than the r
   }
 });
 
+test("an explicit split layout falls back to stacked when the measured card is narrower than the desktop breakpoint", async (t) => {
+  const page = await openRuntimePage(t, { viewport: { width: 1440, height: 932 } });
+  await page.evaluate(async () => {
+    document.body.replaceChildren();
+    document.body.style.margin = "0";
+    const popup = document.createElement("div");
+    popup.id = "popup";
+    popup.style.cssText = "width:358px;"; // content width of a phone Bubble Card pop-up
+    const description = "A synthetic vehicle stops in front of the synthetic gate and waits for a long explanation that must wrap instead of running out of the card.";
+    const event = { _eventId: "event-1", _camera: "gate", _label: "person", _ts: new Date(),
+      media_content_id: "media-source://frigate/demo/event/x/1", _frigate: { description } };
+    for (const [id, extra] of [["events", {}], ["timeline", { view_mode: "timeline" }]]) {
+      const card = document.createElement("frigate-vision-card");
+      card.setConfig({ section_mode: true, layout: "split", show_title: false, cameras: { gate: { name: "Gate" } },
+        live_autostart: false, auto_refresh_seconds: 0, ...extra });
+      card._events = [event];
+      if (extra.view_mode === "timeline") {
+        card._timelineRangeStart = event._ts.getTime() - 3600000;
+        card._timelineRangeEnd = event._ts.getTime() + 3600000;
+      }
+      card._snapshotUrl = () => null; // only render synthetic geometry, never load a picture
+      card.id = id;
+      popup.append(card);
+    }
+    document.body.append(popup);
+    window.popupCards = [...popup.querySelectorAll("frigate-vision-card")];
+    await Promise.all(window.popupCards.map((card) => card.updateComplete));
+  });
+  // Before the first measurement the requested split is kept; once the phone
+  // pop-up width is measured both row renderers must fall back to stacked so
+  // the event column cannot collapse behind the snapshot.
+  await page.waitForFunction(() => window.popupCards.every((card) => card._cardWidth >= 300));
+  const narrow = await page.evaluate(() => window.popupCards.map((card) => {
+    const root = card.renderRoot;
+    const row = root.querySelector(".list > .row, .timeline-event-list > .row");
+    const text = row.querySelector(".text").getBoundingClientRect();
+    const title = row.querySelector(".row-title").getBoundingClientRect();
+    const snap = row.querySelector(".snap").getBoundingClientRect();
+    const desc = row.querySelector(".desc");
+    return {
+      id: card.id,
+      stacked: root.querySelector(".split").classList.contains("is-stacked"),
+      textWidth: Math.round(text.width),
+      titleClearOfSnap: title.right <= snap.left + 0.5,
+      descWrapped: desc.scrollWidth <= desc.clientWidth + 0.5,
+      noOverflow: [...root.querySelectorAll(".list-wrap, .timeline-event-list, .list, .row, .text")]
+        .every((element) => element.scrollWidth <= element.clientWidth + 0.5),
+    };
+  }));
+  for (const result of narrow) {
+    assert.equal(result.stacked, true, `${result.id}: a 358px card must not render the split panes`);
+    // The timeline rows also fit a 60px axis track, so allow a slimmer column.
+    assert.ok(result.textWidth > 120, `${result.id}: the event column stays readable, got ${result.textWidth}px`);
+    assert.ok(result.titleClearOfSnap, `${result.id}: the title is not covered by the snapshot`);
+    assert.ok(result.descWrapped, `${result.id}: the description wraps inside the card`);
+    assert.ok(result.noOverflow, `${result.id}: nothing overflows horizontally`);
+  }
+  // A card at or above the breakpoint keeps the explicit split.
+  await page.evaluate(() => { document.getElementById("popup").style.width = "900px"; });
+  await page.waitForFunction(() => window.popupCards.every((card) => card._cardWidth >= 800));
+  const wide = await page.evaluate(() => window.popupCards.map((card) => {
+    const root = card.renderRoot;
+    const row = root.querySelector(".is-split > .right .list > .row, .is-split > .right .timeline-event-list > .row");
+    return { id: card.id, split: Boolean(row),
+      textWidth: row ? Math.round(row.querySelector(".text").getBoundingClientRect().width) : 0 };
+  }));
+  for (const result of wide) {
+    assert.equal(result.split, true, `${result.id}: a 900px card keeps the requested split`);
+    // The split timeline also carries a 144px axis track, so only the events
+    // card is checked for a full-width event column here.
+    if (result.id === "events") {
+      assert.ok(result.textWidth > 150, `${result.id}: the split event column stays readable, got ${result.textWidth}px`);
+    }
+  }
+});
+
+test("event text wraps beside a snapshot inside a single-line custom field", async (t) => {
+  const page = await openRuntimePage(t, { viewport: { width: 390, height: 844 } });
+  const field = await page.evaluateHandle(() => {
+    const field = document.createElement("div");
+    // A button-card custom field uses .ellipsis and passes nowrap to its children.
+    field.style.cssText = "width:358px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden";
+    document.body.replaceChildren(field);
+    return field;
+  });
+  for (const layout of ["split", "auto"]) {
+    const card = await field.evaluateHandle((field, layout) => {
+      const card = document.createElement("frigate-vision-card");
+      card.setConfig({ layout, view_mode: "events", section_mode: false, show_title: false,
+        cameras: { gate: { name: "Synthetic West Gate Entrance" } }, live_autostart: false, auto_refresh_seconds: 0 });
+      card._events = [{ _eventId: "fixture", _camera: "gate", _label: "person", _ts: new Date(),
+        _frigate: { description: "A person carrying two large packages walks towards the gate and waits by the entrance." } }];
+      card._snapshotUrl = () => "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='72'/%3E";
+      field.replaceChildren(card);
+      return card;
+    }, layout);
+    await page.waitForFunction(card => card._cardWidth === 358 && card.renderRoot.querySelector(".is-stacked .row .snap img")?.naturalWidth > 0, card);
+    const lines = await card.evaluate(card => {
+      const row = card.renderRoot.querySelector(".list .row");
+      const snapshot = row.querySelector(".snap").getBoundingClientRect();
+      return [".row-title", ".desc"].map(selector => {
+        const range = document.createRange();
+        range.selectNodeContents(row.querySelector(selector));
+        const rects = [...range.getClientRects()];
+        return { count: rects.length, beforeImage: rects.every(rect => rect.right <= snapshot.left + 0.5) };
+      });
+    });
+    for (const [i, line] of lines.entries()) {
+      const label = i === 0 ? "title" : "description";
+      assert.ok(line.count > 1, `${layout}: the ${label} wraps onto multiple visible lines`);
+      assert.ok(line.beforeImage, `${layout}: the ${label} stays clear of the snapshot`);
+    }
+  }
+});
+
 test("mixed Ultra-Wide tiles span responsive grid rows without overflow or distorted media", async (t) => {
   const page = await openRuntimePage(t);
   const scenarios = [

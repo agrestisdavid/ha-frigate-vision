@@ -255,6 +255,18 @@ stable-only; never describe manual checks as already completed.
 Never publish a release from manually copied Home Assistant files. Subsequent
 fixes should use a new GitHub tag and HACS version.
 
+## Version 0.5.3
+
+- An explicit split layout now stacks the player and event list below the
+  configured card-width breakpoint (default: 800 px). This keeps the snapshot
+  from squeezing the event title and description out of a narrow pop-up.
+  Widening the card restores the split; automatic layout selection is unchanged.
+- Event text wraps even inside a single-line dashboard custom field, instead
+  of running underneath the snapshot. Chromium tests cover both the title and
+  the description in split and automatic layouts.
+- From 0.5.2, update in HACS / Marketplace, restart Home Assistant and reload
+  the dashboard. No configuration migration or Blueprint re-import is needed.
+
 ## Version 0.5.2
 
 - Event rows stay inside a narrow Card, for example in a dashboard pop-up: a
