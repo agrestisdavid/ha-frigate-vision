@@ -1851,36 +1851,43 @@ test("event text wraps beside a snapshot inside a single-line custom field", asy
   }
 });
 
-test("a short split card can scroll from a tall live image to the event list", async (t) => {
-  const page = await openRuntimePage(t, { viewport: { width: 900, height: 600 } });
-  await page.evaluate(() => {
-    const card = document.createElement("frigate-vision-card");
-    card.style.width = "700px";
-    card.setConfig({ section_mode: false, height: 320, layout: "split", show_title: false,
-      view_mode: "events", cameras: { gate: { name: "Gate" } }, live_autostart: false, auto_refresh_seconds: 0 });
-    card._events = [{ _eventId: "fixture", _camera: "gate", _label: "person", _ts: new Date() }];
-    card._snapshotUrl = () => null;
-    card._liveMode = true;
-    card._liveCamera = "gate";
-    card._liveProvider = "mjpeg";
-    card._mjpegSignedUrl = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'/%3E";
-    document.body.replaceChildren(card);
+for (const view of ["events", "timeline"]) {
+  test(`a short split card can scroll past a tall live image in ${view} view`, async (t) => {
+    const page = await openRuntimePage(t, { viewport: { width: 900, height: 600 } });
+    await page.evaluate(view => {
+      const card = document.createElement("frigate-vision-card");
+      card.style.width = "700px";
+      card.setConfig({ section_mode: false, height: 320, layout: "split", show_title: false,
+        view_mode: view, cameras: { gate: { name: "Gate" } }, live_autostart: false, auto_refresh_seconds: 0 });
+      const now = Date.now();
+      card._events = [0, 1, 2].map(i => ({ _eventId: `event-${i}`, _camera: "gate", _label: "person", _ts: new Date(now - i * 60000) }));
+      card._timelineRangeStart = now - 3600000;
+      card._timelineRangeEnd = now + 3600000;
+      card._snapshotUrl = () => null;
+      card._liveMode = true;
+      card._liveCamera = "gate";
+      card._liveProvider = "mjpeg";
+      card._mjpegSignedUrl = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'/%3E";
+      document.body.replaceChildren(card);
+    }, view);
+    await page.waitForFunction(() => document.querySelector("frigate-vision-card").renderRoot
+      .querySelector(".is-stacked img.live-mjpeg")?.naturalWidth === 1600);
+    const card = page.locator("frigate-vision-card");
+    const rows = card.locator(view === "events" ? ".list > .row" : ".timeline-event-list > .row");
+    assert.equal(await rows.count(), 3);
+    const row = view === "events" ? rows.first() : rows.last();
+    const player = card.locator("img.live-mjpeg");
+    assert.ok((await player.boundingBox()).height > 320, "the first row starts below the visible card");
+    await player.hover({ position: { x: 80, y: 80 } });
+    await page.mouse.wheel(0, 600);
+    // Don't use locator.click() or scrollIntoView(): they can force even an
+    // overflow:hidden box to scroll, masking a list unreachable by the user.
+    await page.waitForFunction(row => {
+      const rect = row.getBoundingClientRect();
+      return row.contains(row.getRootNode().elementFromPoint(rect.left + 20, rect.top + 10));
+    }, await row.elementHandle(), { timeout: 3000 });
   });
-  await page.waitForFunction(() => document.querySelector("frigate-vision-card").renderRoot
-    .querySelector(".is-stacked img.live-mjpeg")?.naturalWidth === 1600);
-  const card = page.locator("frigate-vision-card");
-  const row = card.locator(".list .row").first();
-  const player = card.locator("img.live-mjpeg");
-  assert.ok((await player.boundingBox()).height > 320, "the first row starts below the visible card");
-  await player.hover({ position: { x: 80, y: 80 } });
-  await page.mouse.wheel(0, 600);
-  // Don't use locator.click() or scrollIntoView(): they can force even an
-  // overflow:hidden box to scroll, masking a list unreachable by the user.
-  await page.waitForFunction(row => {
-    const rect = row.getBoundingClientRect();
-    return row.contains(row.getRootNode().elementFromPoint(rect.left + 20, rect.top + 10));
-  }, await row.elementHandle(), { timeout: 3000 });
-});
+}
 
 test("mixed Ultra-Wide tiles span responsive grid rows without overflow or distorted media", async (t) => {
   const page = await openRuntimePage(t);

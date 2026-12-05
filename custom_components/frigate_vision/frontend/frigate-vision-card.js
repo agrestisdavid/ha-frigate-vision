@@ -6937,6 +6937,10 @@ class FrigateVisionCard extends LitElement {
       /* In stacked layout the timeline still wants room for a 24h vertical
          axis — give it a sensible minimum so it doesn't collapse to a
          100px-strip under the player */
+      .split.is-stacked > .right:has(> .timeline-wrap) {
+        /* Account for the timeline minimum and filters in the outer scroll area. */
+        min-height: min-content;
+      }
       .split.is-stacked > .right .timeline-wrap {
         min-height: 360px;
       }
