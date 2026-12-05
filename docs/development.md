@@ -258,9 +258,10 @@ fixes should use a new GitHub tag and HACS version.
 ## Version 0.5.3
 
 - An explicit split layout now stacks the player and event list below the
-  configured card-width breakpoint (default: 800 px). This keeps the snapshot
-  from squeezing the event title and description out of a narrow pop-up.
-  Widening the card restores the split; automatic layout selection is unchanged.
+  configured breakpoint (default: 800 px of dashboard slot width). This keeps
+  the snapshot from squeezing event text out of a narrow pop-up. In a short
+  card you can scroll past the player to reach the events. Widening the slot
+  restores the split; automatic layout selection is unchanged.
 - Event text wraps even inside a single-line dashboard custom field, instead
   of running underneath the snapshot. Chromium tests cover both the title and
   the description in split and automatic layouts.

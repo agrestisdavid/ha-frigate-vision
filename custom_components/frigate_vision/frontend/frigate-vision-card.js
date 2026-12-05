@@ -6203,6 +6203,10 @@ class FrigateVisionCard extends LitElement {
         min-height: 0;
         overflow: hidden;
       }
+      .split.is-stacked {
+        /* In a short card the player plus the list can exceed the available height. */
+        overflow-y: auto;
+      }
       .split.is-split {
         flex-direction: row;
         align-items: stretch;

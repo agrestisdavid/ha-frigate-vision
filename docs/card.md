@@ -60,10 +60,12 @@ tab is visible.
 ## Event layout in a narrow card
 
 With `layout: split` (or `multiview_layout: split` in multiview), the player
-and event list sit side by side when the **card itself** is at least
-`desktop_breakpoint` pixels wide (default: `800`). Below that width they stack,
-even in a narrow pop-up on a desktop dashboard. Resizing back restores the
-split. Event titles and descriptions can wrap even when the surrounding card
+and event list sit side by side when the **dashboard slot** containing the card
+is at least `desktop_breakpoint` pixels wide (default: `800`). The card's own
+`width` option limits its inner surface, not this measurement. Below the
+breakpoint the panes stack, even in a narrow pop-up on a desktop dashboard.
+If the player fills a short card, scroll down to reach the events. Widening
+the slot restores the split. Event titles and descriptions can wrap even when the surrounding card
 uses a single line for its own labels.
 
 ## Event metadata
