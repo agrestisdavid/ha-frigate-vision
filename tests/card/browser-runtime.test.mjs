@@ -1812,44 +1812,64 @@ test("an explicit split layout falls back to stacked when the measured card is n
   }
 });
 
-test("event text wraps beside a snapshot inside a single-line custom field", async (t) => {
-  const page = await openRuntimePage(t, { viewport: { width: 390, height: 844 } });
-  const field = await page.evaluateHandle(() => {
-    const field = document.createElement("div");
-    // A button-card custom field uses .ellipsis and passes nowrap to its children.
-    field.style.cssText = "width:358px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden";
-    document.body.replaceChildren(field);
-    return field;
-  });
-  for (const layout of ["split", "auto"]) {
-    const card = await field.evaluateHandle((field, layout) => {
+for (const [width, layout, dir = "ltr"] of [
+  [358, "split"], [358, "auto"], [504, "auto"], [504, "stacked"], [504, "stacked", "rtl"],
+]) {
+  test(`event text wraps at inline start in a centered custom field (${width}px, ${layout}, ${dir})`, async (t) => {
+    const page = await openRuntimePage(t, width === 358 ? { viewport: { width: 390, height: 844 } } : {});
+    const card = await page.evaluateHandle(({ width, layout, dir }) => {
+      // Model the available pop-up width and the inherited button-card custom-field styles.
+      const field = document.createElement("div");
+      field.dir = dir;
+      field.style.cssText = `width:${width}px; text-align:center; white-space:nowrap; text-overflow:ellipsis; overflow:hidden`;
       const card = document.createElement("frigate-vision-card");
-      card.setConfig({ layout, view_mode: "events", section_mode: false, show_title: false,
-        cameras: { gate: { name: "Synthetic West Gate Entrance" } }, live_autostart: false, auto_refresh_seconds: 0 });
-      card._events = [{ _eventId: "fixture", _camera: "gate", _label: "person", _ts: new Date(),
+      card.setConfig({ layout, view_mode: "events", section_mode: false, show_title: true,
+        cameras: { gate: { name: "Synthetic West Gate Delivery Entrance" } }, live_autostart: false, auto_refresh_seconds: 0 });
+      card._events = [{ _eventId: "fixture", _camera: "gate", _label: "person", _ts: new Date(1700000000000),
         _frigate: { description: "A person carrying two large packages walks towards the gate and waits by the entrance." } }];
       card._snapshotUrl = () => "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='72'/%3E";
-      field.replaceChildren(card);
+      field.append(card);
+      document.body.replaceChildren(field);
       return card;
-    }, layout);
-    await page.waitForFunction(card => card._cardWidth === 358 && card.renderRoot.querySelector(".is-stacked .row .snap img")?.naturalWidth > 0, card);
-    const lines = await card.evaluate(card => {
-      const row = card.renderRoot.querySelector(".list .row");
+    }, { width, layout, dir });
+    await page.waitForFunction(({ card, width }) => card._cardWidth === width &&
+      card.renderRoot.querySelector(".is-stacked .row .snap img")?.naturalWidth > 0, { card, width });
+    const result = await card.evaluate(card => {
+      const root = card.renderRoot;
+      const row = root.querySelector(".list .row");
+      const column = row.querySelector(".text").getBoundingClientRect();
       const snapshot = row.querySelector(".snap").getBoundingClientRect();
-      return [".row-title", ".desc"].map(selector => {
+      const rtl = card.parentElement.dir === "rtl";
+      const blocks = {};
+      for (const selector of [".row-title", ".meta", ".desc"]) {
         const range = document.createRange();
         range.selectNodeContents(row.querySelector(selector));
-        const rects = [...range.getClientRects()];
-        return { count: rects.length, beforeImage: rects.every(rect => rect.right <= snapshot.left + 0.5) };
-      });
+        // Metadata spans and bidi runs can yield several fragments on the same line.
+        const rects = [...range.getClientRects()].filter(r => r.width > 0);
+        const lines = Map.groupBy(rects, r => r.top);
+        const fromStart = r => rtl ? column.right - r.right : r.left - column.left;
+        blocks[selector] = {
+          offsets: [...lines.values()].map(line => Math.min(...line.map(fromStart))),
+          fits: rects.every(r => r.left >= column.left - 1 && r.right <= column.right + 1),
+        };
+      }
+      return {
+        blocks, headerAlign: getComputedStyle(root.querySelector(".header")).textAlign,
+        clearOfImage: rtl ? snapshot.right <= column.left : column.right <= snapshot.left,
+        overflow: [...root.querySelectorAll(".list, .row, .text, .title-line, .meta, .desc")]
+          .filter(el => el.scrollWidth > el.clientWidth).map(el => el.className),
+      };
     });
-    for (const [i, line] of lines.entries()) {
-      const label = i === 0 ? "title" : "description";
-      assert.ok(line.count > 1, `${layout}: the ${label} wraps onto multiple visible lines`);
-      assert.ok(line.beforeImage, `${layout}: the ${label} stays clear of the snapshot`);
+    assert.equal(result.headerAlign, "center", "the surrounding header keeps the host alignment");
+    assert.ok(result.clearOfImage, "the text column stays clear of the snapshot");
+    assert.deepEqual(result.overflow, [], "no horizontal overflow");
+    for (const [selector, { fits, offsets }] of Object.entries(result.blocks)) {
+      assert.ok(fits, `${selector}: text stays inside its column`);
+      assert.ok(offsets.length >= (selector === ".meta" ? 1 : 2), `${selector}: expected visible text, with wrapped title and description`);
+      assert.ok(offsets.every(px => Math.abs(px) <= 1), `${selector}: line offsets from inline start: ${offsets}`);
     }
-  }
-});
+  });
+}
 
 for (const view of ["events", "timeline"]) {
   test(`a short split card can scroll past a tall live image in ${view} view`, async (t) => {

@@ -6497,8 +6497,9 @@ class FrigateVisionCard extends LitElement {
       .text {
         flex: 1;
         min-width: 0;
-        /* A dashboard custom field can inherit nowrap; event prose must wrap. */
+        /* Keep event prose readable even in a centered, single-line custom field. */
         white-space: normal;
+        text-align: start;
         cursor: pointer;
       }
       .title-line {
