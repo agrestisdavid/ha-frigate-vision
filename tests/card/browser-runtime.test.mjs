@@ -1970,7 +1970,7 @@ const CLIP_ERROR_TEXT = "Clip failed to load: the synthetic source camera did no
 for (const viewportWidth of [375, 390]) {
   test(`the clip error message wraps inside a centered custom field (${viewportWidth}px)`, async (t) => {
     const page = await openRuntimePage(t, { viewport: { width: viewportWidth, height: 844 } });
-    const card = await page.evaluateHandle(fieldStyle => {
+    const card = await page.evaluateHandle(({ fieldStyle, errorText }) => {
       // Model the button-card custom field around the card: it centers its
       // contents and passes nowrap down to the whole player view.
       const field = document.createElement("div");
@@ -1980,11 +1980,11 @@ for (const viewportWidth of [375, 390]) {
         cameras: { gate: { name: "Synthetic West Gate Delivery Entrance" } }, live_autostart: false, auto_refresh_seconds: 0 });
       // Simulate a failed clip load: the player shows the error banner.
       card._activeClip = { _eventId: "fixture", _camera: "gate" };
-      card._clipError = "Clip failed to load: the synthetic source camera did not deliver a playable file for this event.";
+      card._clipError = errorText;
       field.append(card);
       document.body.replaceChildren(field);
       return card;
-    }, CUSTOM_FIELD);
+    }, { fieldStyle: CUSTOM_FIELD, errorText: CLIP_ERROR_TEXT });
     await page.waitForFunction(card => card._cardWidth === 358 &&
       card.renderRoot.querySelector(".player-wrap .error"), card);
     const result = await card.evaluate(card => {
@@ -2005,8 +2005,84 @@ for (const viewportWidth of [375, 390]) {
           .map(([top, line]) => Math.min(...line.map(r => r.left)) - contentStart),
       };
     });
-    assert.ok(result.count > 0, "the clip error renders visible text");
     assertWrappedAtStart(result, ".player-wrap .error");
+  });
+}
+
+for (const viewportWidth of [375, 390]) {
+  test(`the doorbell configuration error wraps inside a centered custom field (${viewportWidth}px)`, async (t) => {
+    const page = await openRuntimePage(t, { viewport: { width: viewportWidth, height: 844 } });
+    const card = await page.evaluateHandle(fieldStyle => {
+      const field = document.createElement("div");
+      field.style.cssText = fieldStyle;
+      const card = document.createElement("frigate-vision-card");
+      // Doorbell mode without a usable doorbell configuration renders the
+      // configuration error message inside an ha-card.
+      card.setConfig({ view_mode: "doorbell", doorbell_camera: "gate", section_mode: false,
+        cameras: { gate: { name: "Synthetic West Gate Delivery Entrance" } }, live_autostart: false });
+      field.append(card);
+      document.body.replaceChildren(field);
+      return card;
+    }, CUSTOM_FIELD);
+    await page.waitForFunction(card => card.renderRoot.querySelector(".doorbell-message p[role=alert]"), card);
+    const result = await card.evaluate(card => {
+      const el = card.renderRoot.querySelector(".doorbell-message p");
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const box = el.getBoundingClientRect();
+      // The message has 12px padding; wrapped lines must start at the
+      // content edge, not drift toward the centered middle.
+      const contentStart = box.left + parseFloat(getComputedStyle(el).paddingLeft);
+      const rects = [...range.getClientRects()].filter(r => r.width > 0);
+      const lines = Map.groupBy(rects, r => Math.round(r.top));
+      return {
+        count: rects.length,
+        fits: rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1),
+        scrollFits: el.scrollWidth <= el.clientWidth + 1,
+        lineOffsets: [...lines.entries()].sort((a, b) => a[0] - b[0])
+          .map(([top, line]) => Math.min(...line.map(r => r.left)) - contentStart),
+      };
+    });
+    assertWrappedAtStart(result, ".doorbell-message p");
+  });
+}
+
+for (const viewportWidth of [375, 390]) {
+  test(`the player placeholder wraps a long translation inside a centered custom field (${viewportWidth}px)`, async (t) => {
+    const page = await openRuntimePage(t, { viewport: { width: viewportWidth, height: 844 } });
+    const card = await page.evaluateHandle(fieldStyle => {
+      const field = document.createElement("div");
+      field.style.cssText = fieldStyle;
+      const card = document.createElement("frigate-vision-card");
+      // The Greek placeholder text is one of the longest translations.
+      card.setConfig({ layout: "stacked", view_mode: "events", section_mode: false, language: "el",
+        cameras: { gate: { name: "Synthetic West Gate Delivery Entrance" } }, live_autostart: false, auto_refresh_seconds: 0 });
+      field.append(card);
+      document.body.replaceChildren(field);
+      return card;
+    }, CUSTOM_FIELD);
+    await page.waitForFunction(card => card._cardWidth === 358 &&
+      card.renderRoot.querySelector(".player-placeholder > div"), card);
+    const result = await card.evaluate(card => {
+      const ph = card.renderRoot.querySelector(".player-placeholder");
+      const el = ph.querySelector("div");
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const box = ph.getBoundingClientRect();
+      // The placeholder has 24px padding; wrapped lines must start at the
+      // content edge, not drift toward the centered middle.
+      const contentStart = box.left + parseFloat(getComputedStyle(ph).paddingLeft);
+      const rects = [...range.getClientRects()].filter(r => r.width > 0);
+      const lines = Map.groupBy(rects, r => Math.round(r.top));
+      return {
+        count: rects.length,
+        fits: rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1),
+        scrollFits: ph.scrollWidth <= ph.clientWidth + 1,
+        lineOffsets: [...lines.entries()].sort((a, b) => a[0] - b[0])
+          .map(([top, line]) => Math.min(...line.map(r => r.left)) - contentStart),
+      };
+    });
+    assertWrappedAtStart(result, ".player-placeholder text");
   });
 }
 

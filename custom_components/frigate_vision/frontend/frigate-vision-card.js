@@ -6140,7 +6140,10 @@ class FrigateVisionCard extends LitElement {
       }
       .doorbell-view { width: 100%; max-width: 100%; margin-inline: auto; box-sizing: border-box; }
       .doorbell-view frigate-vision-live-tile { flex: 1; min-width: 0; min-height: 0; }
-      .doorbell-message p { margin: 0; padding: 12px; }
+      /* The card can live in a dashboard custom field that centers its
+         contents and passes nowrap down. Doorbell configuration errors must
+         wrap inside the card instead of being clipped at its edge. */
+      .doorbell-message p { margin: 0; padding: 12px; white-space: normal; text-align: start; }
       .header {
         display: flex;
         align-items: center;
@@ -6280,6 +6283,11 @@ class FrigateVisionCard extends LitElement {
         padding: 24px;
         color: var(--text-secondary);
         background: rgba(0, 0, 0, 0.03);
+        /* The card can live in a dashboard custom field that centers its
+           contents and passes nowrap down. Long translations of the hint
+           text must wrap instead of widening past the placeholder. */
+        white-space: normal;
+        text-align: start;
       }
       .player-placeholder ha-icon {
         --mdc-icon-size: 48px;
