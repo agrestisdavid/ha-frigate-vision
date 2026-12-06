@@ -255,6 +255,53 @@ stable-only; never describe manual checks as already completed.
 Never publish a release from manually copied Home Assistant files. Subsequent
 fixes should use a new GitHub tag and HACS version.
 
+## Version 0.5.6
+
+- Texts in further pop-ups and overlays now wrap instead of running past
+  their edge when the Card lives in a dashboard custom field that centers
+  its contents and passes `nowrap` down: the clip/live error banner, the
+  PTZ pop-over headline and failure alert, the doorbell call status, the
+  doorbell quick-reply menu, the doorbell configuration error, the multiview
+  tile clip error and the talk status tooltip. Chromium tests cover every
+  surface at narrow widths inside a synthetic centered custom field.
+- From 0.5.5, update Frigate Vision in HACS / Marketplace, restart Home
+  Assistant and reload the dashboard. No configuration migration or
+  notification Blueprint re-import is needed.
+
+## Version 0.5.5
+
+- Photo pop-ups opened inside a dashboard custom field that centers its
+  contents no longer clip their texts: the event title and description wrap
+  inside the pop-up and align to the start of the text instead of running
+  onto one line past the edge. Chromium tests cover both the title and the
+  description at narrow pop-up widths.
+- From 0.5.4, update Frigate Vision in HACS / Marketplace, restart Home
+  Assistant and reload the dashboard. No configuration migration or
+  notification Blueprint re-import is needed.
+
+## Version 0.5.4
+
+- Event titles, metadata and descriptions now align to the start of their
+  column even when a dashboard pop-up centers its contents. Wrapped lines
+  start on the left in left-to-right layouts and on the right in right-to-left
+  layouts. The Card header keeps its existing alignment.
+- From 0.5.3, update Frigate Vision in HACS / Marketplace, restart Home
+  Assistant and reload the dashboard. No configuration migration or notification
+  Blueprint re-import is needed.
+
+## Version 0.5.3
+
+- An explicit split layout now stacks the player and event list below the
+  configured breakpoint (default: 800 px of dashboard slot width). This keeps
+  the snapshot from squeezing event text out of a narrow pop-up. In a short
+  card you can scroll past the player to reach the events. Widening the slot
+  restores the split; automatic layout selection is unchanged.
+- Event text wraps even inside a single-line dashboard custom field, instead
+  of running underneath the snapshot. Chromium tests cover both the title and
+  the description in split and automatic layouts.
+- From 0.5.2, update in HACS / Marketplace, restart Home Assistant and reload
+  the dashboard. No configuration migration or Blueprint re-import is needed.
+
 ## Version 0.5.2
 
 - Event rows stay inside a narrow Card, for example in a dashboard pop-up: a

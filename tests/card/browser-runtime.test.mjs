@@ -1736,6 +1736,627 @@ test("event rows stay inside a narrow pop-up, even with a label wider than the r
   }
 });
 
+test("an explicit split layout falls back to stacked when the measured card is narrower than the desktop breakpoint", async (t) => {
+  const page = await openRuntimePage(t, { viewport: { width: 1440, height: 932 } });
+  await page.evaluate(async () => {
+    document.body.replaceChildren();
+    document.body.style.margin = "0";
+    const popup = document.createElement("div");
+    popup.id = "popup";
+    popup.style.cssText = "width:358px;"; // content width of a phone Bubble Card pop-up
+    const description = "A synthetic vehicle stops in front of the synthetic gate and waits for a long explanation that must wrap instead of running out of the card.";
+    const event = { _eventId: "event-1", _camera: "gate", _label: "person", _ts: new Date(),
+      media_content_id: "media-source://frigate/demo/event/x/1", _frigate: { description } };
+    for (const [id, extra] of [["events", {}], ["timeline", { view_mode: "timeline" }]]) {
+      const card = document.createElement("frigate-vision-card");
+      card.setConfig({ section_mode: true, layout: "split", show_title: false, cameras: { gate: { name: "Gate" } },
+        live_autostart: false, auto_refresh_seconds: 0, ...extra });
+      card._events = [event];
+      if (extra.view_mode === "timeline") {
+        card._timelineRangeStart = event._ts.getTime() - 3600000;
+        card._timelineRangeEnd = event._ts.getTime() + 3600000;
+      }
+      card._snapshotUrl = () => null; // only render synthetic geometry, never load a picture
+      card.id = id;
+      popup.append(card);
+    }
+    document.body.append(popup);
+    window.popupCards = [...popup.querySelectorAll("frigate-vision-card")];
+    await Promise.all(window.popupCards.map((card) => card.updateComplete));
+  });
+  // Before the first measurement the requested split is kept; once the phone
+  // pop-up width is measured both row renderers must fall back to stacked so
+  // the event column cannot collapse behind the snapshot.
+  await page.waitForFunction(() => window.popupCards.every((card) => card._cardWidth >= 300));
+  const narrow = await page.evaluate(() => window.popupCards.map((card) => {
+    const root = card.renderRoot;
+    const row = root.querySelector(".list > .row, .timeline-event-list > .row");
+    const text = row.querySelector(".text").getBoundingClientRect();
+    const title = row.querySelector(".row-title").getBoundingClientRect();
+    const snap = row.querySelector(".snap").getBoundingClientRect();
+    const desc = row.querySelector(".desc");
+    return {
+      id: card.id,
+      stacked: root.querySelector(".split").classList.contains("is-stacked"),
+      textWidth: Math.round(text.width),
+      titleClearOfSnap: title.right <= snap.left + 0.5,
+      descWrapped: desc.scrollWidth <= desc.clientWidth + 0.5,
+      noOverflow: [...root.querySelectorAll(".list-wrap, .timeline-event-list, .list, .row, .text")]
+        .every((element) => element.scrollWidth <= element.clientWidth + 0.5),
+    };
+  }));
+  for (const result of narrow) {
+    assert.equal(result.stacked, true, `${result.id}: a 358px card must not render the split panes`);
+    // The timeline rows also fit a 60px axis track, so allow a slimmer column.
+    assert.ok(result.textWidth > 120, `${result.id}: the event column stays readable, got ${result.textWidth}px`);
+    assert.ok(result.titleClearOfSnap, `${result.id}: the title is not covered by the snapshot`);
+    assert.ok(result.descWrapped, `${result.id}: the description wraps inside the card`);
+    assert.ok(result.noOverflow, `${result.id}: nothing overflows horizontally`);
+  }
+  // A card at or above the breakpoint keeps the explicit split.
+  await page.evaluate(() => { document.getElementById("popup").style.width = "900px"; });
+  await page.waitForFunction(() => window.popupCards.every((card) => card._cardWidth >= 800));
+  const wide = await page.evaluate(() => window.popupCards.map((card) => {
+    const root = card.renderRoot;
+    const row = root.querySelector(".is-split > .right .list > .row, .is-split > .right .timeline-event-list > .row");
+    return { id: card.id, split: Boolean(row),
+      textWidth: row ? Math.round(row.querySelector(".text").getBoundingClientRect().width) : 0 };
+  }));
+  for (const result of wide) {
+    assert.equal(result.split, true, `${result.id}: a 900px card keeps the requested split`);
+    // The split timeline also carries a 144px axis track, so only the events
+    // card is checked for a full-width event column here.
+    if (result.id === "events") {
+      assert.ok(result.textWidth > 150, `${result.id}: the split event column stays readable, got ${result.textWidth}px`);
+    }
+  }
+});
+
+for (const [width, layout, dir = "ltr"] of [
+  [358, "split"], [358, "auto"], [504, "auto"], [504, "stacked"], [504, "stacked", "rtl"],
+]) {
+  test(`event text wraps at inline start in a centered custom field (${width}px, ${layout}, ${dir})`, async (t) => {
+    const page = await openRuntimePage(t, width === 358 ? { viewport: { width: 390, height: 844 } } : {});
+    const card = await page.evaluateHandle(({ width, layout, dir }) => {
+      // Model the available pop-up width and the inherited button-card custom-field styles.
+      const field = document.createElement("div");
+      field.dir = dir;
+      field.style.cssText = `width:${width}px; text-align:center; white-space:nowrap; text-overflow:ellipsis; overflow:hidden`;
+      const card = document.createElement("frigate-vision-card");
+      card.setConfig({ layout, view_mode: "events", section_mode: false, show_title: true,
+        cameras: { gate: { name: "Synthetic West Gate Delivery Entrance" } }, live_autostart: false, auto_refresh_seconds: 0 });
+      card._events = [{ _eventId: "fixture", _camera: "gate", _label: "person", _ts: new Date(1700000000000),
+        _frigate: { description: "A person carrying two large packages walks towards the gate and waits by the entrance." } }];
+      card._snapshotUrl = () => "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='72'/%3E";
+      field.append(card);
+      document.body.replaceChildren(field);
+      return card;
+    }, { width, layout, dir });
+    await page.waitForFunction(({ card, width }) => card._cardWidth === width &&
+      card.renderRoot.querySelector(".is-stacked .row .snap img")?.naturalWidth > 0, { card, width });
+    const result = await card.evaluate(card => {
+      const root = card.renderRoot;
+      const row = root.querySelector(".list .row");
+      const column = row.querySelector(".text").getBoundingClientRect();
+      const snapshot = row.querySelector(".snap").getBoundingClientRect();
+      const rtl = card.parentElement.dir === "rtl";
+      const blocks = {};
+      for (const selector of [".row-title", ".meta", ".desc"]) {
+        const range = document.createRange();
+        range.selectNodeContents(row.querySelector(selector));
+        // Metadata spans and bidi runs can yield several fragments on the same line.
+        const rects = [...range.getClientRects()].filter(r => r.width > 0);
+        const lines = Map.groupBy(rects, r => r.top);
+        const fromStart = r => rtl ? column.right - r.right : r.left - column.left;
+        blocks[selector] = {
+          offsets: [...lines.values()].map(line => Math.min(...line.map(fromStart))),
+          fits: rects.every(r => r.left >= column.left - 1 && r.right <= column.right + 1),
+        };
+      }
+      return {
+        blocks, headerAlign: getComputedStyle(root.querySelector(".header")).textAlign,
+        clearOfImage: rtl ? snapshot.right <= column.left : column.right <= snapshot.left,
+        overflow: [...root.querySelectorAll(".list, .row, .text, .title-line, .meta, .desc")]
+          .filter(el => el.scrollWidth > el.clientWidth).map(el => el.className),
+      };
+    });
+    assert.equal(result.headerAlign, "center", "the surrounding header keeps the host alignment");
+    assert.ok(result.clearOfImage, "the text column stays clear of the snapshot");
+    assert.deepEqual(result.overflow, [], "no horizontal overflow");
+    for (const [selector, { fits, offsets }] of Object.entries(result.blocks)) {
+      assert.ok(fits, `${selector}: text stays inside its column`);
+      assert.ok(offsets.length >= (selector === ".meta" ? 1 : 2), `${selector}: expected visible text, with wrapped title and description`);
+      assert.ok(offsets.every(px => Math.abs(px) <= 1), `${selector}: line offsets from inline start: ${offsets}`);
+    }
+  });
+}
+
+for (const viewportWidth of [375, 390]) {
+  test(`the event photo pop-up wraps and left-aligns all its texts in a centered custom field (${viewportWidth}px)`, async (t) => {
+    const page = await openRuntimePage(t, { viewport: { width: viewportWidth, height: 844 } });
+    const card = await page.evaluateHandle(() => {
+      // Model the button-card custom field around the card: it centers its
+      // contents and passes nowrap down to the whole lightbox.
+      const field = document.createElement("div");
+      field.style.cssText = "width:358px; text-align:center; white-space:nowrap; text-overflow:ellipsis; overflow:hidden";
+      const card = document.createElement("frigate-vision-card");
+      card.setConfig({ layout: "stacked", view_mode: "events", section_mode: false, show_title: true,
+        cameras: { gate: { name: "Synthetic West Gate Delivery Entrance" } }, live_autostart: false, auto_refresh_seconds: 0 });
+      card._events = [{ _eventId: "fixture", _camera: "gate", _label: "person", _ts: new Date(1700000000000),
+        media_content_id: "media-source://frigate/demo/event/gate/2023-11-14/22/13/20-a-person-carrying-two-large-packages-towards-the-gate.mp4",
+        _frigate: { description: "A person carrying two large packages walks towards the gate and waits by the entrance while a second synthetic vehicle approaches from the drive." } }];
+      card._snapshotUrl = () => "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect width='640' height='360' fill='%23345'/%3E%3C/svg%3E";
+      field.append(card);
+      document.body.replaceChildren(field);
+      return card;
+    });
+    await page.waitForFunction(card => card._cardWidth === 358 &&
+      card.renderRoot.querySelector(".row .snap img")?.naturalWidth > 0, card);
+    // Open the photo view exactly like a tap on the event snapshot does.
+    await card.evaluate(card => {
+      const ev = card._events[0];
+      card._openLightbox(ev, card._snapshotUrl(ev));
+    });
+    await page.waitForFunction(card => card.renderRoot.querySelector("dialog.lightbox")?.open, card);
+    await card.evaluate(card => card.updateComplete);
+    const result = await card.evaluate(card => {
+      const dlg = card.renderRoot.querySelector("dialog.lightbox");
+      const inner = dlg.querySelector(".lightbox-inner");
+      const box = inner.getBoundingClientRect();
+      const blocks = {};
+      for (const selector of [".lightbox-title", ".lightbox-sub", ".lightbox-desc", ".lightbox-file"]) {
+        const el = dlg.querySelector(selector);
+        const elBox = el.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const rects = [...range.getClientRects()].filter(r => r.width > 0);
+        const lines = Map.groupBy(rects, r => Math.round(r.top));
+        blocks[selector] = {
+          count: rects.length,
+          fits: rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1),
+          scrollFits: el.scrollWidth <= el.clientWidth + 1,
+          // Offsets from the element's own start edge: centered text pushes
+          // lines of a wrapped paragraph away from that edge. Metadata rows
+          // mix text with chips and icons, so only their first line is
+          // compared; prose blocks must start at the edge on every line.
+          lineOffsets: [...lines.entries()].sort((a, b) => a[0] - b[0])
+            .map(([top, line]) => Math.min(...line.map(r => r.left)) - elBox.left),
+        };
+      }
+      return {
+        blocks,
+        overflowing: [...inner.querySelectorAll("*")]
+          .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className),
+      };
+    });
+    for (const [selector, { count, fits, scrollFits }] of Object.entries(result.blocks)) {
+      assert.ok(count > 0, `${selector}: the photo pop-up renders visible text`);
+      assert.ok(fits, `${selector}: text stays inside the pop-up instead of running off the screen`);
+      assert.ok(scrollFits, `${selector}: no horizontal scroll/overflow inside the element`);
+    }
+    assert.deepEqual(result.overflowing, [], "no element in the photo pop-up overflows horizontally");
+    // The long title and description must wrap onto several lines ...
+    for (const selector of [".lightbox-title", ".lightbox-desc"]) {
+      assert.ok(result.blocks[selector].count > 1,
+        `${selector}: long text wraps instead of staying on one line (${result.blocks[selector].count} rects)`);
+    }
+    // ... and prose lines start at the inline start, not centered. The
+    // metadata and file rows lead with chips/icons, so their centering is
+    // already caught by the fit and overflow checks above.
+    for (const selector of [".lightbox-title", ".lightbox-desc"]) {
+      const offsets = result.blocks[selector].lineOffsets;
+      assert.ok(offsets.every(px => Math.abs(px) <= 1),
+        `${selector}: line offsets from the pop-up start: ${offsets}`);
+    }
+  });
+}
+
+// Shared assertion for the pop-up/overlay text regression tests: every text
+// rect of an element must stay inside its box, long prose must wrap onto
+// several lines, and wrapped lines must start at the inline start edge.
+function assertWrappedAtStart(result, selector) {
+  assert.ok(result.count > 0, `${selector}: renders visible text`);
+  assert.ok(result.fits, `${selector}: text stays inside its box instead of running off the edge`);
+  assert.ok(result.scrollFits, `${selector}: no horizontal scroll/overflow inside the element`);
+  assert.ok(result.count > 1,
+    `${selector}: long text wraps instead of staying on one line (${result.count} rects)`);
+  assert.ok(result.lineOffsets.every(px => Math.abs(px) <= 1),
+    `${selector}: line offsets from the start edge: ${result.lineOffsets}`);
+}
+
+const CUSTOM_FIELD = "width:358px; text-align:center; white-space:nowrap; text-overflow:ellipsis; overflow:hidden";
+const CLIP_ERROR_TEXT = "Clip failed to load: the synthetic source camera did not deliver a playable file for this event.";
+
+for (const viewportWidth of [375, 390]) {
+  test(`the clip error message wraps inside a centered custom field (${viewportWidth}px)`, async (t) => {
+    const page = await openRuntimePage(t, { viewport: { width: viewportWidth, height: 844 } });
+    const card = await page.evaluateHandle(({ fieldStyle, errorText }) => {
+      // Model the button-card custom field around the card: it centers its
+      // contents and passes nowrap down to the whole player view.
+      const field = document.createElement("div");
+      field.style.cssText = fieldStyle;
+      const card = document.createElement("frigate-vision-card");
+      card.setConfig({ layout: "stacked", view_mode: "events", section_mode: false,
+        cameras: { gate: { name: "Synthetic West Gate Delivery Entrance" } }, live_autostart: false, auto_refresh_seconds: 0 });
+      // Simulate a failed clip load: the player shows the error banner.
+      card._activeClip = { _eventId: "fixture", _camera: "gate" };
+      card._clipError = errorText;
+      field.append(card);
+      document.body.replaceChildren(field);
+      return card;
+    }, { fieldStyle: CUSTOM_FIELD, errorText: CLIP_ERROR_TEXT });
+    await page.waitForFunction(card => card._cardWidth === 358 &&
+      card.renderRoot.querySelector(".player-wrap .error"), card);
+    const result = await card.evaluate(card => {
+      const el = card.renderRoot.querySelector(".player-wrap .error");
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const box = el.getBoundingClientRect();
+      // The banner has 16px inline padding; wrapped lines must start at the
+      // content edge, not drift toward the centered middle.
+      const contentStart = box.left + parseFloat(getComputedStyle(el).paddingLeft);
+      const rects = [...range.getClientRects()].filter(r => r.width > 0);
+      const lines = Map.groupBy(rects, r => Math.round(r.top));
+      return {
+        count: rects.length,
+        fits: rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1),
+        scrollFits: el.scrollWidth <= el.clientWidth + 1,
+        lineOffsets: [...lines.entries()].sort((a, b) => a[0] - b[0])
+          .map(([top, line]) => Math.min(...line.map(r => r.left)) - contentStart),
+      };
+    });
+    assertWrappedAtStart(result, ".player-wrap .error");
+  });
+}
+
+for (const viewportWidth of [375, 390]) {
+  test(`the doorbell configuration error wraps inside a centered custom field (${viewportWidth}px)`, async (t) => {
+    const page = await openRuntimePage(t, { viewport: { width: viewportWidth, height: 844 } });
+    const card = await page.evaluateHandle(fieldStyle => {
+      const field = document.createElement("div");
+      field.style.cssText = fieldStyle;
+      const card = document.createElement("frigate-vision-card");
+      // Doorbell mode without a usable doorbell configuration renders the
+      // configuration error message inside an ha-card.
+      card.setConfig({ view_mode: "doorbell", doorbell_camera: "gate", section_mode: false,
+        cameras: { gate: { name: "Synthetic West Gate Delivery Entrance" } }, live_autostart: false });
+      field.append(card);
+      document.body.replaceChildren(field);
+      return card;
+    }, CUSTOM_FIELD);
+    await page.waitForFunction(card => card.renderRoot.querySelector(".doorbell-message p[role=alert]"), card);
+    const result = await card.evaluate(card => {
+      const el = card.renderRoot.querySelector(".doorbell-message p");
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const box = el.getBoundingClientRect();
+      // The message has 12px padding; wrapped lines must start at the
+      // content edge, not drift toward the centered middle.
+      const contentStart = box.left + parseFloat(getComputedStyle(el).paddingLeft);
+      const rects = [...range.getClientRects()].filter(r => r.width > 0);
+      const lines = Map.groupBy(rects, r => Math.round(r.top));
+      return {
+        count: rects.length,
+        fits: rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1),
+        scrollFits: el.scrollWidth <= el.clientWidth + 1,
+        lineOffsets: [...lines.entries()].sort((a, b) => a[0] - b[0])
+          .map(([top, line]) => Math.min(...line.map(r => r.left)) - contentStart),
+      };
+    });
+    assertWrappedAtStart(result, ".doorbell-message p");
+  });
+}
+
+for (const viewportWidth of [375, 390]) {
+  test(`the player placeholder wraps a long translation inside a centered custom field (${viewportWidth}px)`, async (t) => {
+    const page = await openRuntimePage(t, { viewport: { width: viewportWidth, height: 844 } });
+    const card = await page.evaluateHandle(fieldStyle => {
+      const field = document.createElement("div");
+      field.style.cssText = fieldStyle;
+      const card = document.createElement("frigate-vision-card");
+      // The Greek placeholder text is one of the longest translations.
+      card.setConfig({ layout: "stacked", view_mode: "events", section_mode: false, language: "el",
+        cameras: { gate: { name: "Synthetic West Gate Delivery Entrance" } }, live_autostart: false, auto_refresh_seconds: 0 });
+      field.append(card);
+      document.body.replaceChildren(field);
+      return card;
+    }, CUSTOM_FIELD);
+    await page.waitForFunction(card => card._cardWidth === 358 &&
+      card.renderRoot.querySelector(".player-placeholder > div"), card);
+    const result = await card.evaluate(card => {
+      const ph = card.renderRoot.querySelector(".player-placeholder");
+      const el = ph.querySelector("div");
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const box = ph.getBoundingClientRect();
+      // The placeholder has 24px padding; wrapped lines must start at the
+      // content edge, not drift toward the centered middle.
+      const contentStart = box.left + parseFloat(getComputedStyle(ph).paddingLeft);
+      const rects = [...range.getClientRects()].filter(r => r.width > 0);
+      const lines = Map.groupBy(rects, r => Math.round(r.top));
+      return {
+        count: rects.length,
+        fits: rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1),
+        scrollFits: ph.scrollWidth <= ph.clientWidth + 1,
+        lineOffsets: [...lines.entries()].sort((a, b) => a[0] - b[0])
+          .map(([top, line]) => Math.min(...line.map(r => r.left)) - contentStart),
+      };
+    });
+    assertWrappedAtStart(result, ".player-placeholder text");
+  });
+}
+
+for (const viewportWidth of [375, 390]) {
+  test(`the PTZ pop-over keeps headline and failure text inside the panel in a centered custom field (${viewportWidth}px)`, async (t) => {
+    const page = await openRuntimePage(t, { viewport: { width: viewportWidth, height: 844 } });
+    await page.evaluate(fieldStyle => {
+      const field = document.createElement("div");
+      field.style.cssText = fieldStyle;
+      const ptz = document.createElement("frigate-vision-ptz");
+      ptz.hass = {
+        states: { "camera.gate": { attributes: { camera_name: "Synthetic West Gate Delivery Entrance", client_id: "demo" } } },
+        callWS: async msg => msg.type === "frigate/ptz/info" ? { features: ["pt", "zoom"] } : { streams: [] },
+        callService: async () => { throw Error("synthetic authorization failure"); },
+      };
+      ptz.stream = { client: "demo", camera: "Synthetic West Gate Delivery Entrance",
+        name: "Synthetic West Gate Delivery Entrance" };
+      field.append(ptz);
+      document.body.replaceChildren(field);
+      window.ptz = ptz;
+    }, CUSTOM_FIELD);
+    const trigger = page.getByRole("button", { name: "PTZ", exact: true });
+    await trigger.waitFor();
+    await trigger.click();
+    const panel = page.getByRole("dialog");
+    await panel.waitFor();
+    // A rejected PTZ service call renders the failure alert below the pad.
+    await panel.getByRole("button", { name: "Tilt up" }).click();
+    await panel.getByRole("alert").waitFor();
+    const result = await page.evaluate(() => {
+      const dlg = window.ptz.renderRoot.querySelector("dialog");
+      const block = selector => {
+        const el = dlg.querySelector(selector);
+        const box = el.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const rects = [...range.getClientRects()].filter(r => r.width > 0);
+        const lines = Map.groupBy(rects, r => Math.round(r.top));
+        return {
+          count: rects.length,
+          fits: rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1),
+          scrollFits: el.scrollWidth <= el.clientWidth + 1,
+          lineOffsets: [...lines.entries()].sort((a, b) => a[0] - b[0])
+            .map(([top, line]) => Math.min(...line.map(r => r.left)) - box.left),
+        };
+      };
+      return {
+        headline: block("header strong"),
+        alert: block("p[role=alert]"),
+        overflowing: [...dlg.querySelectorAll("*")]
+          .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName),
+      };
+    });
+    assert.deepEqual(result.overflowing, [], "no element in the PTZ panel overflows horizontally");
+    assertWrappedAtStart(result.headline, "PTZ headline");
+    assertWrappedAtStart(result.alert, "PTZ failure alert");
+  });
+}
+
+for (const viewportWidth of [375, 390]) {
+  test(`the doorbell call overlay and quick replies wrap inside a centered custom field (${viewportWidth}px)`, async (t) => {
+    const page = await openRuntimePage(t, { viewport: { width: viewportWidth, height: 844 } });
+    await page.evaluate(fieldStyle => {
+      const field = document.createElement("div");
+      field.style.cssText = fieldStyle;
+      const doorbell = document.createElement("frigate-vision-doorbell");
+      field.append(doorbell);
+      document.body.replaceChildren(field);
+      window.doorbell = doorbell;
+      // Synthetic incoming call that was answered and is now "sending" with
+      // blocked camera audio: this shows the status pill plus the long
+      // camera-audio hint next to the enable button.
+      doorbell._incoming = { record: null, muted: true };
+      doorbell._triedAnswer = true;
+      doorbell.talkState = "sending";
+      doorbell.talkAudioBlocked = true;
+    }, CUSTOM_FIELD);
+    await page.waitForFunction(() => window.doorbell.renderRoot.querySelector("#camera-audio-status"));
+    const hint = await page.evaluate(() => {
+      const el = window.doorbell.renderRoot.querySelector("#camera-audio-status");
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const box = el.getBoundingClientRect();
+      const rects = [...range.getClientRects()].filter(r => r.width > 0);
+      const lines = Map.groupBy(rects, r => Math.round(r.top));
+      return {
+        count: rects.length,
+        fits: rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1),
+        scrollFits: el.scrollWidth <= el.clientWidth + 1,
+        lineOffsets: [...lines.entries()].sort((a, b) => a[0] - b[0])
+          .map(([top, line]) => Math.min(...line.map(r => r.left)) - box.left),
+      };
+    });
+    assert.ok(hint.count > 0, "the camera-audio hint renders visible text");
+    assert.ok(hint.fits, "the camera-audio hint stays inside its pill");
+    assert.ok(hint.scrollFits, "the camera-audio hint has no horizontal overflow");
+    // Back to the idle call state, then open the quick-reply menu.
+    await page.evaluate(() => {
+      const doorbell = window.doorbell;
+      doorbell.talkState = null;
+      doorbell.talkAudioBlocked = false;
+    });
+    await page.waitForFunction(() => window.doorbell.renderRoot.querySelector(".more"));
+    await page.evaluate(() => {
+      const doorbell = window.doorbell;
+      doorbell._choices = [
+        { id: "r1", text: "I am coming down in five minutes and will announce myself again at the front door.", bundled: true },
+        { id: "r2", text: "Cannot answer right now.", bundled: false },
+      ];
+      doorbell._menu = true;
+    });
+    await page.waitForFunction(() => window.doorbell.renderRoot.querySelector(".replies")?.matches(":popover-open"));
+    const replies = await page.evaluate(() => {
+      const menu = window.doorbell.renderRoot.querySelector(".replies");
+      const box = menu.getBoundingClientRect();
+      const buttons = [...menu.querySelectorAll("button")];
+      return {
+        rightOnScreen: box.right <= window.innerWidth + 1,
+        buttons: buttons.map(el => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const rects = [...range.getClientRects()].filter(r => r.width > 0);
+          return {
+            count: rects.length,
+            fits: rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1),
+            scrollFits: el.scrollWidth <= el.clientWidth + 1,
+          };
+        }),
+      };
+    });
+    // The menu is right-anchored to the … button via --right; whether it fits
+    // to the left depends on the host page placement of the button and is not
+    // the regression target. The right edge must stay on screen and every
+    // reply text must fit the menu itself.
+    assert.ok(replies.rightOnScreen, "the quick-reply menu's anchored right edge stays on screen");
+    assert.equal(replies.buttons.length, 2, "both synthetic quick replies render");
+    for (const [i, button] of replies.buttons.entries()) {
+      assert.ok(button.count > 0, `reply ${i}: renders visible text`);
+      assert.ok(button.fits, `reply ${i}: text stays inside the menu instead of running off the edge`);
+      assert.ok(button.scrollFits, `reply ${i}: no horizontal scroll/overflow inside the button`);
+    }
+    assert.ok(replies.buttons[0].count > 1,
+      `the long quick reply wraps instead of staying on one line (${replies.buttons[0].count} rects)`);
+  });
+}
+
+for (const viewportWidth of [375, 390]) {
+  test(`the multiview clip error overlay wraps inside a centered custom field (${viewportWidth}px)`, async (t) => {
+    const page = await openRuntimePage(t, { viewport: { width: viewportWidth, height: 844 } });
+    await page.evaluate(fieldStyle => {
+      const field = document.createElement("div");
+      field.style.cssText = fieldStyle;
+      const tile = document.createElement("frigate-vision-live-tile");
+      tile.cameraEntry = { name: "Synthetic West Gate Delivery Entrance" };
+      tile.cardConfig = {};
+      tile.t = {};
+      // A failed clip source without a URL: the tile enters clip mode and
+      // shows only the error overlay (no media is loaded).
+      tile.clipError = "Clip failed to load: the synthetic source camera did not deliver a playable file for this event.";
+      field.append(tile);
+      document.body.replaceChildren(field);
+      window.tile = tile;
+    }, CUSTOM_FIELD);
+    await page.waitForFunction(() => window.tile.renderRoot.querySelector(".player-wrap.clip .error"));
+    const result = await page.evaluate(() => {
+      const wrap = window.tile.renderRoot.querySelector(".player-wrap.clip");
+      const el = wrap.querySelector(".error");
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const box = wrap.getBoundingClientRect();
+      const rects = [...range.getClientRects()].filter(r => r.width > 0);
+      const lines = Map.groupBy(rects, r => Math.round(r.top));
+      return {
+        count: rects.length,
+        fits: rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1),
+        scrollFits: el.scrollWidth <= el.clientWidth + 1,
+        lineOffsets: [...lines.entries()].sort((a, b) => a[0] - b[0])
+          .map(([top, line]) => Math.min(...line.map(r => r.left)) - box.left),
+      };
+    });
+    assert.ok(result.count > 0, "the tile error overlay renders visible text");
+    assert.ok(result.fits, "the tile error text stays inside the player surface");
+    assert.ok(result.scrollFits, "the tile error has no horizontal overflow");
+    assert.ok(result.count > 1,
+      `the long tile error wraps instead of staying on one line (${result.count} rects)`);
+    // The overlay is a centered flex message by design; wrapped lines must
+    // still start at the text block's start edge, not drift when centered.
+    assert.ok(result.lineOffsets.every(px => Math.abs(px) <= 1),
+      `line offsets from the start edge: ${result.lineOffsets}`);
+  });
+}
+
+for (const viewportWidth of [375, 390]) {
+  test(`the talk status tooltip wraps inside a centered custom field (${viewportWidth}px)`, async (t) => {
+    const page = await openRuntimePage(t, { viewport: { width: viewportWidth, height: 844 } });
+    const span = await page.evaluateHandle(fieldStyle => {
+      const field = document.createElement("div");
+      field.style.cssText = fieldStyle;
+      const talk = document.createElement("frigate-vision-talk-button");
+      talk.mode = "toggle";
+      talk.state = "pending";
+      // Long synthetic status message; the tooltip pill is capped at 160px.
+      talk.messages = { pending: "Connecting microphone to the synthetic intercom, please wait\u2026" };
+      field.append(talk);
+      document.body.replaceChildren(field);
+      return talk.renderRoot ?? talk;
+    }, CUSTOM_FIELD);
+    await page.waitForFunction(el => el.querySelector?.("span")?.textContent.includes("synthetic intercom"), span);
+    const result = await span.evaluate(el => {
+      const tip = el.querySelector("span");
+      const range = document.createRange();
+      range.selectNodeContents(tip);
+      const box = tip.getBoundingClientRect();
+      // The pill has 8px inline padding; wrapped lines must start at the
+      // content edge, not drift toward the centered middle.
+      const contentStart = box.left + parseFloat(getComputedStyle(tip).paddingLeft);
+      const rects = [...range.getClientRects()].filter(r => r.width > 0);
+      const lines = Map.groupBy(rects, r => Math.round(r.top));
+      return {
+        count: rects.length,
+        fits: rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1),
+        scrollFits: tip.scrollWidth <= tip.clientWidth + 1,
+        lineOffsets: [...lines.entries()].sort((a, b) => a[0] - b[0])
+          .map(([top, line]) => Math.min(...line.map(r => r.left)) - contentStart),
+      };
+    });
+    assert.ok(result.count > 0, "the talk tooltip renders visible text");
+    assert.ok(result.fits, "the talk tooltip text stays inside its pill");
+    assert.ok(result.scrollFits, "the talk tooltip has no horizontal overflow");
+    assert.ok(result.count > 1,
+      `the long talk status wraps instead of staying on one line (${result.count} rects)`);
+    assert.ok(result.lineOffsets.every(px => Math.abs(px) <= 1),
+      `line offsets from the start edge: ${result.lineOffsets}`);
+  });
+}
+
+for (const view of ["events", "timeline"]) {
+  test(`a short split card can scroll past a tall live image in ${view} view`, async (t) => {
+    const page = await openRuntimePage(t, { viewport: { width: 900, height: 600 } });
+    await page.evaluate(view => {
+      const card = document.createElement("frigate-vision-card");
+      card.style.width = "700px";
+      card.setConfig({ section_mode: false, height: 320, layout: "split", show_title: false,
+        view_mode: view, cameras: { gate: { name: "Gate" } }, live_autostart: false, auto_refresh_seconds: 0 });
+      const now = Date.now();
+      card._events = [0, 1, 2].map(i => ({ _eventId: `event-${i}`, _camera: "gate", _label: "person", _ts: new Date(now - i * 60000) }));
+      card._timelineRangeStart = now - 3600000;
+      card._timelineRangeEnd = now + 3600000;
+      card._snapshotUrl = () => null;
+      card._liveMode = true;
+      card._liveCamera = "gate";
+      card._liveProvider = "mjpeg";
+      card._mjpegSignedUrl = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'/%3E";
+      document.body.replaceChildren(card);
+    }, view);
+    await page.waitForFunction(() => document.querySelector("frigate-vision-card").renderRoot
+      .querySelector(".is-stacked img.live-mjpeg")?.naturalWidth === 1600);
+    const card = page.locator("frigate-vision-card");
+    const rows = card.locator(view === "events" ? ".list > .row" : ".timeline-event-list > .row");
+    assert.equal(await rows.count(), 3);
+    const row = view === "events" ? rows.first() : rows.last();
+    const player = card.locator("img.live-mjpeg");
+    assert.ok((await player.boundingBox()).height > 320, "the first row starts below the visible card");
+    await player.hover({ position: { x: 80, y: 80 } });
+    await page.mouse.wheel(0, 600);
+    // Don't use locator.click() or scrollIntoView(): they can force even an
+    // overflow:hidden box to scroll, masking a list unreachable by the user.
+    await page.waitForFunction(row => {
+      const rect = row.getBoundingClientRect();
+      return row.contains(row.getRootNode().elementFromPoint(rect.left + 20, rect.top + 10));
+    }, await row.elementHandle(), { timeout: 3000 });
+  });
+}
+
 test("mixed Ultra-Wide tiles span responsive grid rows without overflow or distorted media", async (t) => {
   const page = await openRuntimePage(t);
   const scenarios = [
