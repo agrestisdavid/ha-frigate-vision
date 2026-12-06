@@ -1871,6 +1871,86 @@ for (const [width, layout, dir = "ltr"] of [
   });
 }
 
+for (const viewportWidth of [375, 390]) {
+  test(`the event photo pop-up wraps and left-aligns all its texts in a centered custom field (${viewportWidth}px)`, async (t) => {
+    const page = await openRuntimePage(t, { viewport: { width: viewportWidth, height: 844 } });
+    const card = await page.evaluateHandle(() => {
+      // Model the button-card custom field around the card: it centers its
+      // contents and passes nowrap down to the whole lightbox.
+      const field = document.createElement("div");
+      field.style.cssText = "width:358px; text-align:center; white-space:nowrap; text-overflow:ellipsis; overflow:hidden";
+      const card = document.createElement("frigate-vision-card");
+      card.setConfig({ layout: "stacked", view_mode: "events", section_mode: false, show_title: true,
+        cameras: { gate: { name: "Synthetic West Gate Delivery Entrance" } }, live_autostart: false, auto_refresh_seconds: 0 });
+      card._events = [{ _eventId: "fixture", _camera: "gate", _label: "person", _ts: new Date(1700000000000),
+        media_content_id: "media-source://frigate/demo/event/gate/2023-11-14/22/13/20-a-person-carrying-two-large-packages-towards-the-gate.mp4",
+        _frigate: { description: "A person carrying two large packages walks towards the gate and waits by the entrance while a second synthetic vehicle approaches from the drive." } }];
+      card._snapshotUrl = () => "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect width='640' height='360' fill='%23345'/%3E%3C/svg%3E";
+      field.append(card);
+      document.body.replaceChildren(field);
+      return card;
+    });
+    await page.waitForFunction(card => card._cardWidth === 358 &&
+      card.renderRoot.querySelector(".row .snap img")?.naturalWidth > 0, card);
+    // Open the photo view exactly like a tap on the event snapshot does.
+    await card.evaluate(card => {
+      const ev = card._events[0];
+      card._openLightbox(ev, card._snapshotUrl(ev));
+    });
+    await page.waitForFunction(card => card.renderRoot.querySelector("dialog.lightbox")?.open, card);
+    await card.evaluate(card => card.updateComplete);
+    const result = await card.evaluate(card => {
+      const dlg = card.renderRoot.querySelector("dialog.lightbox");
+      const inner = dlg.querySelector(".lightbox-inner");
+      const box = inner.getBoundingClientRect();
+      const blocks = {};
+      for (const selector of [".lightbox-title", ".lightbox-sub", ".lightbox-desc", ".lightbox-file"]) {
+        const el = dlg.querySelector(selector);
+        const elBox = el.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const rects = [...range.getClientRects()].filter(r => r.width > 0);
+        const lines = Map.groupBy(rects, r => Math.round(r.top));
+        blocks[selector] = {
+          count: rects.length,
+          fits: rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1),
+          scrollFits: el.scrollWidth <= el.clientWidth + 1,
+          // Offsets from the element's own start edge: centered text pushes
+          // lines of a wrapped paragraph away from that edge. Metadata rows
+          // mix text with chips and icons, so only their first line is
+          // compared; prose blocks must start at the edge on every line.
+          lineOffsets: [...lines.entries()].sort((a, b) => a[0] - b[0])
+            .map(([top, line]) => Math.min(...line.map(r => r.left)) - elBox.left),
+        };
+      }
+      return {
+        blocks,
+        overflowing: [...inner.querySelectorAll("*")]
+          .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className),
+      };
+    });
+    for (const [selector, { count, fits, scrollFits }] of Object.entries(result.blocks)) {
+      assert.ok(count > 0, `${selector}: the photo pop-up renders visible text`);
+      assert.ok(fits, `${selector}: text stays inside the pop-up instead of running off the screen`);
+      assert.ok(scrollFits, `${selector}: no horizontal scroll/overflow inside the element`);
+    }
+    assert.deepEqual(result.overflowing, [], "no element in the photo pop-up overflows horizontally");
+    // The long title and description must wrap onto several lines ...
+    for (const selector of [".lightbox-title", ".lightbox-desc"]) {
+      assert.ok(result.blocks[selector].count > 1,
+        `${selector}: long text wraps instead of staying on one line (${result.blocks[selector].count} rects)`);
+    }
+    // ... and prose lines start at the inline start, not centered. The
+    // metadata and file rows lead with chips/icons, so their centering is
+    // already caught by the fit and overflow checks above.
+    for (const selector of [".lightbox-title", ".lightbox-desc"]) {
+      const offsets = result.blocks[selector].lineOffsets;
+      assert.ok(offsets.every(px => Math.abs(px) <= 1),
+        `${selector}: line offsets from the pop-up start: ${offsets}`);
+    }
+  });
+}
+
 for (const view of ["events", "timeline"]) {
   test(`a short split card can scroll past a tall live image in ${view} view`, async (t) => {
     const page = await openRuntimePage(t, { viewport: { width: 900, height: 600 } });

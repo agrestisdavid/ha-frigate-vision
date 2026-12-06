@@ -1,4 +1,4 @@
-const CARD_VERSION = "0.5.4";
+const CARD_VERSION = "0.5.5";
 
 const VALID_LIVE_PROVIDERS = ["auto", "go2rtc", "mjpeg", "off"];
 const VALID_GO2RTC_MODES = ["webrtc", "mse", "mp4", "hls", "mjpeg"];
@@ -6667,6 +6667,11 @@ class FrigateVisionCard extends LitElement {
         background: transparent;
         color: inherit;
         box-sizing: border-box;
+        /* The card can live in a dashboard custom field that centers its
+           contents and passes nowrap down. Title, metadata, description and
+           file name in the photo pop-up must wrap and align to the start. */
+        white-space: normal;
+        text-align: start;
       }
       .lightbox[open] {
         display: flex;

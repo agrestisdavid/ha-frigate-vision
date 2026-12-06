@@ -255,6 +255,17 @@ stable-only; never describe manual checks as already completed.
 Never publish a release from manually copied Home Assistant files. Subsequent
 fixes should use a new GitHub tag and HACS version.
 
+## Version 0.5.5
+
+- Photo pop-ups opened inside a dashboard custom field that centers its
+  contents no longer clip their texts: the event title and description wrap
+  inside the pop-up and align to the start of the text instead of running
+  onto one line past the edge. Chromium tests cover both the title and the
+  description at narrow pop-up widths.
+- From 0.5.4, update Frigate Vision in HACS / Marketplace, restart Home
+  Assistant and reload the dashboard. No configuration migration or
+  notification Blueprint re-import is needed.
+
 ## Version 0.5.4
 
 - Event titles, metadata and descriptions now align to the start of their
