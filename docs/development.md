@@ -255,6 +255,16 @@ stable-only; never describe manual checks as already completed.
 Never publish a release from manually copied Home Assistant files. Subsequent
 fixes should use a new GitHub tag and HACS version.
 
+## Version 0.5.4
+
+- Event titles, metadata and descriptions now align to the start of their
+  column even when a dashboard pop-up centers its contents. Wrapped lines
+  start on the left in left-to-right layouts and on the right in right-to-left
+  layouts. The Card header keeps its existing alignment.
+- From 0.5.3, update Frigate Vision in HACS / Marketplace, restart Home
+  Assistant and reload the dashboard. No configuration migration or notification
+  Blueprint re-import is needed.
+
 ## Version 0.5.3
 
 - An explicit split layout now stacks the player and event list below the
