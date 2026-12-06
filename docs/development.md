@@ -255,6 +255,19 @@ stable-only; never describe manual checks as already completed.
 Never publish a release from manually copied Home Assistant files. Subsequent
 fixes should use a new GitHub tag and HACS version.
 
+## Version 0.5.6
+
+- Texts in further pop-ups and overlays now wrap instead of running past
+  their edge when the Card lives in a dashboard custom field that centers
+  its contents and passes `nowrap` down: the clip/live error banner, the
+  PTZ pop-over headline and failure alert, the doorbell call status, the
+  doorbell quick-reply menu, the doorbell configuration error, the multiview
+  tile clip error and the talk status tooltip. Chromium tests cover every
+  surface at narrow widths inside a synthetic centered custom field.
+- From 0.5.5, update Frigate Vision in HACS / Marketplace, restart Home
+  Assistant and reload the dashboard. No configuration migration or
+  notification Blueprint re-import is needed.
+
 ## Version 0.5.5
 
 - Photo pop-ups opened inside a dashboard custom field that centers its

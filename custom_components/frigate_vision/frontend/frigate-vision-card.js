@@ -1,4 +1,4 @@
-const CARD_VERSION = "0.5.5";
+const CARD_VERSION = "0.5.6";
 
 const VALID_LIVE_PROVIDERS = ["auto", "go2rtc", "mjpeg", "off"];
 const VALID_GO2RTC_MODES = ["webrtc", "mse", "mp4", "hls", "mjpeg"];
@@ -2445,9 +2445,11 @@ class FrigateVisionTalkButton extends LitElement {
     button { width: 36px; height: 36px; border: none; border-radius: 50%; background: #000a;
       color: white; cursor: pointer; touch-action: none; user-select: none; -webkit-touch-callout: none; }
     button[aria-pressed=true] { background: #ad1818; }
+    /* The card can live in a dashboard custom field that centers its contents
+       and passes nowrap down; the status tooltip must wrap inside its pill. */
     span { position: absolute; top: calc(100% + 4px); right: 0; width: max-content; max-width: min(160px, 40vw);
       padding: 4px 8px; border-radius: 4px; background: #121212eb; color: white; font: 13px/1.3 sans-serif;
-      pointer-events: none; }
+      pointer-events: none; white-space: normal; text-align: start; }
     span:empty { display: none; }
   `;
 }
@@ -6138,7 +6140,10 @@ class FrigateVisionCard extends LitElement {
       }
       .doorbell-view { width: 100%; max-width: 100%; margin-inline: auto; box-sizing: border-box; }
       .doorbell-view frigate-vision-live-tile { flex: 1; min-width: 0; min-height: 0; }
-      .doorbell-message p { margin: 0; padding: 12px; }
+      /* The card can live in a dashboard custom field that centers its
+         contents and passes nowrap down. Doorbell configuration errors must
+         wrap inside the card instead of being clipped at its edge. */
+      .doorbell-message p { margin: 0; padding: 12px; white-space: normal; text-align: start; }
       .header {
         display: flex;
         align-items: center;
@@ -6278,6 +6283,11 @@ class FrigateVisionCard extends LitElement {
         padding: 24px;
         color: var(--text-secondary);
         background: rgba(0, 0, 0, 0.03);
+        /* The card can live in a dashboard custom field that centers its
+           contents and passes nowrap down. Long translations of the hint
+           text must wrap instead of widening past the placeholder. */
+        white-space: normal;
+        text-align: start;
       }
       .player-placeholder ha-icon {
         --mdc-icon-size: 48px;
@@ -6609,6 +6619,11 @@ class FrigateVisionCard extends LitElement {
         padding: 12px 16px;
         color: var(--error-color, #c62828);
         background: color-mix(in srgb, var(--error-color, #c62828) 10%, transparent);
+        /* The card can live in a dashboard custom field that centers its
+           contents and passes nowrap down. Error messages (event, timeline,
+           live and clip view) must wrap and align to the start. */
+        white-space: normal;
+        text-align: start;
       }
       .footer {
         display: flex;
@@ -8664,7 +8679,12 @@ class FrigateVisionDoorbell extends LitElement {
     .audio-buttons { display: flex; gap: 5px; pointer-events: auto; }
     .audio-buttons button { display: grid; place-items: center; border-radius: 50%; background: rgb(16 22 28 / .8); }
     button:disabled { opacity: .55; cursor: default; }
-    .status { max-width: min(20rem, 60vw); padding: 4px 8px; background: #121212eb; border-radius: 6px; }
+    /* The card can live in a dashboard custom field that centers its contents
+       and passes nowrap down; status pills must wrap instead of running out
+       of the pill. The visually hidden ringing status below sets its own
+       nowrap and keeps winning by specificity. */
+    .status { max-width: min(20rem, 60vw); padding: 4px 8px; background: #121212eb; border-radius: 6px;
+      white-space: normal; text-align: start; }
     .buttons { position: relative; display: flex; align-items: center; gap: 5px; pointer-events: auto; }
     button { cursor: pointer; color: inherit; border: 0; border-radius: 8px; background: var(--neutral);
       min-height: 44px; min-width: 44px; font: inherit; touch-action: manipulation; }
@@ -8694,9 +8714,13 @@ class FrigateVisionDoorbell extends LitElement {
       .call[data-waiting] :is(.phone, .dismiss) { inline-size: 44px; block-size: 44px; }
       .call[data-waiting] .dismiss { margin-inline-end: 0; }
     }
+    /* The card can live in a dashboard custom field that centers its contents
+       and passes nowrap down; quick-reply texts must wrap inside the menu
+       instead of running past its edge. */
     .replies { position: absolute; inset: auto 0 calc(100% + 6px) auto; z-index: 1;
       width: max-content; max-width: min(16rem, 70vw); padding: 4px; color: var(--ink); background: var(--neutral);
-      border: 1px solid rgb(255 255 255 / .35); border-radius: 8px; }
+      border: 1px solid rgb(255 255 255 / .35); border-radius: 8px;
+      white-space: normal; text-align: start; }
     .replies:popover-open { position: fixed; inset: auto var(--right) var(--bottom) auto; margin: 0;
       max-height: var(--height); overflow: auto; }
     .replies button { display: block; width: 100%; height: auto; min-height: 40px; text-align: start; padding: 6px 10px; background: transparent; }
@@ -8833,7 +8857,11 @@ class FrigateVisionPtz extends LitElement {
     :host { display: contents; }
     button { cursor: pointer; touch-action: manipulation; font: inherit; color: inherit; }
     .trigger { border: 0; border-radius: 6px; padding: 0 7px; height: 32px; color: white; background: rgb(0 0 0 / .65); font: bold 12px sans-serif; }
-    dialog { max-width: min(18rem, 90vw); padding: 10px; border: 1px solid var(--divider-color, #888); border-radius: 10px; color: var(--primary-text-color, #222); background: var(--card-background-color, white); box-shadow: 0 3px 14px #0005; }
+    /* The card can live in a dashboard custom field that centers its contents
+       and passes nowrap down. Headline and failure text must wrap inside the
+       panel instead of running past its edge. */
+    dialog { max-width: min(18rem, 90vw); padding: 10px; border: 1px solid var(--divider-color, #888); border-radius: 10px; color: var(--primary-text-color, #222); background: var(--card-background-color, white); box-shadow: 0 3px 14px #0005;
+      white-space: normal; text-align: start; }
     @supports (position-area: bottom) {
       dialog:popover-open { inset: auto; position-area: bottom span-left; justify-self: end; margin: 4px 0; position-try-fallbacks: flip-block, flip-inline; }
     }
@@ -9297,6 +9325,11 @@ class FrigateVisionLiveTile extends LitElement {
         align-items: center; justify-content: center;
         color: #fff; font-size: 0.9em; pointer-events: none;
         background: rgba(0,0,0,0.3);
+        /* The tile can live in a dashboard custom field that centers its
+           contents and passes nowrap down; long clip error messages must
+           wrap inside the player surface. */
+        white-space: normal;
+        text-align: start;
       }
       .error { color: #ff6b6b; background: rgba(0,0,0,0.6); }
       .live-controls {
