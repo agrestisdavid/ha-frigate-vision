@@ -6667,6 +6667,11 @@ class FrigateVisionCard extends LitElement {
         background: transparent;
         color: inherit;
         box-sizing: border-box;
+        /* The card can live in a dashboard custom field that centers its
+           contents and passes nowrap down. Title, metadata, description and
+           file name in the photo pop-up must wrap and align to the start. */
+        white-space: normal;
+        text-align: start;
       }
       .lightbox[open] {
         display: flex;
