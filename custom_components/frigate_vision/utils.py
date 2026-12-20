@@ -8,6 +8,8 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 _EVENT_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}\Z")
+_THINK_OPEN = re.compile(r"<\s*think\s*>", re.IGNORECASE)
+_THINK_CLOSE = re.compile(r"</\s*think\s*>", re.IGNORECASE)
 
 
 def normalize_chat_completions_url(endpoint: str) -> str:
@@ -72,14 +74,74 @@ def extract_response_text(payload: Any) -> str:
         return ""
     content = message.get("content")
     if isinstance(content, str):
-        return content.strip()
+        return _strip_leading_think_blocks(content)
     if isinstance(content, list):
         parts: list[str] = []
         for item in content:
             if isinstance(item, Mapping) and isinstance(item.get("text"), str):
                 parts.append(item["text"].strip())
-        return "\n".join(part for part in parts if part).strip()
+        return _strip_leading_think_blocks("\n".join(part for part in parts if part))
     return ""
+
+
+def _strip_leading_think_blocks(text: str) -> str:
+    """Remove leading ``<think>...</think>`` blocks from answer text.
+
+    Some servers return thinking inline at the start of ``content``
+    instead of in a separate ``reasoning_content`` field. Thinking is
+    never a description, so leading blocks are dropped. An unclosed
+    opening tag swallows the remainder, which then counts as empty.
+    Blocks after the answer are left untouched. When a chat template
+    already seeded ``<think>`` into the prompt, the server may emit
+    only a closing ``</think>``: everything up to and including the
+    first closing tag (before any opening tag) is then thinking.
+    """
+    result = text.strip()
+    while True:
+        opening = _THINK_OPEN.match(result)
+        if opening is not None:
+            closing = _THINK_CLOSE.search(result, opening.end())
+            if closing is None:
+                return ""
+            result = result[closing.end() :].lstrip()
+            continue
+        stray_close = _THINK_CLOSE.search(result)
+        opening_anywhere = _THINK_OPEN.search(result)
+        if stray_close is not None and (
+            opening_anywhere is None or stray_close.start() < opening_anywhere.start()
+        ):
+            result = result[stray_close.end() :].lstrip()
+            continue
+        return result
+
+
+def extract_finish_reason(payload: Any) -> str | None:
+    """Return the first choice's ``finish_reason`` when it is a string."""
+    if not isinstance(payload, Mapping):
+        return None
+    choices = payload.get("choices")
+    if not isinstance(choices, list) or not choices:
+        return None
+    choice = choices[0]
+    if not isinstance(choice, Mapping):
+        return None
+    finish_reason = choice.get("finish_reason")
+    return finish_reason if isinstance(finish_reason, str) else None
+
+
+def extract_usage(payload: Any) -> dict[str, int] | None:
+    """Return integer prompt/completion token counts, when present."""
+    if not isinstance(payload, Mapping):
+        return None
+    usage = payload.get("usage")
+    if not isinstance(usage, Mapping):
+        return None
+    counts: dict[str, int] = {}
+    for key in ("prompt_tokens", "completion_tokens"):
+        value = usage.get(key)
+        if isinstance(value, int) and not isinstance(value, bool):
+            counts[key] = value
+    return counts or None
 
 
 def event_description(event: Mapping[str, Any]) -> str:

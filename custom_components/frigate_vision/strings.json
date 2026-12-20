@@ -48,7 +48,7 @@
           "go2rtc_url": "Optional local/internal override. Leave empty for the Home Assistant proxy. External clients never reuse this URL.",
           "go2rtc_url_external": "Leave empty to use the Home Assistant proxy externally. External clients never fall back to the local go2rtc URL.",
           "go2rtc_modes": "Comma-separated: webrtc,mse,mp4,hls,mjpeg. WebRTC is tried first and MSE is the first fallback.",
-          "reasoning_effort": "Server default keeps the model server setting. Off disables reasoning for analyses; the provider and model must support it.",
+          "reasoning_effort": "Server default keeps the model server setting. Off disables reasoning. Low, medium, high and extra high send reasoning_effort with that level; the provider and model must support the selected value.",
           "max_tokens": "Maximum generated tokens. Reasoning models may also count internal thinking toward this budget."
         }
       }
@@ -98,7 +98,7 @@
           "go2rtc_url": "Optional local/internal override. Leave empty for the Home Assistant proxy. External clients never reuse this URL.",
           "go2rtc_url_external": "Leave empty to use the Home Assistant proxy externally. External clients never fall back to the local go2rtc URL.",
           "go2rtc_modes": "Comma-separated: webrtc,mse,mp4,hls,mjpeg. WebRTC is tried first and MSE is the first fallback.",
-          "reasoning_effort": "Server default keeps the model server setting. Off disables reasoning for analyses; the provider and model must support it.",
+          "reasoning_effort": "Server default keeps the model server setting. Off disables reasoning. Low, medium, high and extra high send reasoning_effort with that level; the provider and model must support the selected value.",
           "max_tokens": "Maximum generated tokens. Reasoning models may also count internal thinking toward this budget."
         }
       }
@@ -114,7 +114,11 @@
     "reasoning_effort": {
       "options": {
         "server_default": "Server default",
-        "none": "Off"
+        "none": "Off",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "xhigh": "Extra high"
       }
     }
   }

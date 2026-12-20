@@ -49,12 +49,41 @@ camera-resolution problem. Still-image analysis remains usable independently.
 
 A reasoning model can spend the entire token limit on internal thinking and
 return no final answer, even with HTTP 200. Check the model server for a token
-limit stop before increasing camera timeouts. In Frigate Vision options, increase
-**Maximum response tokens**, or select **Reasoning: Off** if the provider/model
-supports `reasoning_effort: none`. Version 0.3.9 adds this per-integration option;
+limit stop before increasing camera timeouts. Version 0.3.9 adds this per-integration option;
 Server default leaves existing requests unchanged. More tokens alone do not
 guarantee that thinking finishes. Separately returned reasoning is intentionally
 not stored or sent as a camera description.
+
+### Thinking (reasoning) models
+
+Reasoning models count internal thinking toward `max_tokens`, so the default
+of 500 tokens is often exhausted before any answer is produced. Symptoms:
+
+- The error says the model used the token limit thinking before answering.
+  The Home Assistant log shows a warning with `finish_reason=length` and the
+  prompt/completion token counts.
+- The description is cut short. The partial answer is kept, but a warning
+  with `finish_reason=length` is logged.
+- The description is empty even though the model produced thinking. Thinking
+  returned separately (for example in `reasoning_content`) or inline in
+  `<think>...</think>` blocks is never stored as a description.
+
+Recommended setup for thinking models, such as a llama.cpp model served
+with `--reasoning-format deepseek`:
+
+- Set **Maximum response tokens** to at least 1500 so thinking and the
+  description share one budget.
+- Prefer **Reasoning: Low** (`low`) for fast descriptions when the model
+  supports levels, or keep **Reasoning** on **Server default**
+  (`server_default`, the parameter is omitted). Many thinking models do not
+  understand `reasoning_effort: "none"` and keep thinking anyway; sending it
+  can also make the provider reject the request. Only select **Reasoning: Off**
+  when the provider and model are known to support `reasoning_effort: "none"`.
+  If the server rejects the request with HTTP 400 or 422, Frigate Vision
+  retries once without `reasoning_effort` and logs a warning with the HTTP
+  status and the configured value. This fallback also applies to **Off**
+  (`none`): the retry omits `reasoning_effort`, so the model then thinks
+  according to the server default.
 
 ## The model claims it cannot see the image
 

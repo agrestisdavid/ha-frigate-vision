@@ -71,19 +71,34 @@ separate and occurs before the provider request.
 
 ## Options
 
-Version 0.3.9 adds **Reasoning: Server default / Off** to setup and options.
-Server default preserves existing requests and works with providers that do
-not accept a reasoning parameter. Off sends `"reasoning_effort": "none"` for
-both image and video-frame analysis. Use it only with a provider/model that
-supports that value, such as the verified Strata Chat Completions endpoint.
-It affects only Frigate Vision requests, not the server's global settings.
-An unsupported parameter is reported as a provider error; the integration does
-not silently retry with reasoning enabled.
+The **Reasoning** setting in setup and options offers the values
+**Server default**, **Off**, **Low**, **Medium**, **High** and **Extra high**
+(`server_default`, `none`, `low`, `medium`, `high`, `xhigh`). Server default
+omits `reasoning_effort` and preserves existing requests, including for
+providers that do not accept a reasoning parameter. Every other value sends
+`"reasoning_effort": "<value>"` for both image and video-frame analysis. Use a
+value only with a provider/model that supports it, such as the verified
+Strata Chat Completions endpoint for `none`. It affects only Frigate Vision
+requests, not the server's global settings. Existing entries with
+`server_default` or `none` keep working unchanged.
+
+If the server rejects the request with HTTP 400 or 422, the integration
+retries the request once without `reasoning_effort` (server default) and logs
+a warning with the HTTP status and the configured value. A 400 or 422 can
+have causes other than the effort value, so the warning does not claim that
+the value was rejected. This fallback also applies when **Off** (`none`) is
+configured: the retry omits `reasoning_effort`, so the model then thinks
+according to the server default. Other errors are not retried this way.
 
 A small token budget can be exhausted by thinking before any answer is produced.
 Increasing the token limit leaves more room for thinking and the description,
 but does not guarantee a complete response. For short camera descriptions,
 500 tokens with reasoning Off is a starting point for a compatible endpoint.
+For thinking models, use **Server default** and at least 1500 tokens: many
+such models, for example Muse Glimmer, do not know
+`reasoning_effort: "none"` and keep thinking anyway. Where the model supports
+levels, **Low** is recommended for fast descriptions. See
+[Thinking (reasoning) models](troubleshooting.md#thinking-reasoning-models).
 Keep the desired description length in the prompt; the token limit is a ceiling,
 not a required answer length. Separately returned reasoning is never used as an
 event description.

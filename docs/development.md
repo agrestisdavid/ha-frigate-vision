@@ -255,6 +255,24 @@ stable-only; never describe manual checks as already completed.
 Never publish a release from manually copied Home Assistant files. Subsequent
 fixes should use a new GitHub tag and HACS version.
 
+## Version 0.5.7
+
+- Thinking (reasoning) models that exhaust the token limit before answering
+  now report a dedicated token-limit error instead of an empty result, and
+  provider failures are logged with the HTTP status, `finish_reason` and
+  token usage. Leading `<think>` blocks are stripped from descriptions, and
+  a partial answer returned with `finish_reason=length` is kept with a
+  warning instead of being discarded.
+- The **Reasoning** setting gains **Low**, **Medium**, **High** and **Extra
+  high** (`low`, `medium`, `high`, `xhigh`) alongside **Server default** and
+  **Off**. A request rejected with HTTP 400 or 422 is retried once without
+  `reasoning_effort`, with a neutral warning that does not claim the effort
+  value was the cause.
+- From 0.5.6, update Frigate Vision in HACS / Marketplace, restart Home
+  Assistant and reload the dashboard. Existing reasoning settings keep
+  working unchanged; no configuration migration or notification Blueprint
+  re-import is needed.
+
 ## Version 0.5.6
 
 - Texts in further pop-ups and overlays now wrap instead of running past
