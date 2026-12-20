@@ -358,7 +358,7 @@ fixes should use a new GitHub tag and HACS version.
   players: tap to toggle or hold to talk. Only the active stream gets a
   microphone session; stopping does not interrupt playback. Direct playback
   needs a matching HA profile and stream alias before capture.
-- Include the hls.js **1.7.4** browser bundle and the development updates to
+- Include the hls.js **1.7.5** browser bundle and the development updates to
   Playwright **1.65.1** and Ruff **0.17.5** already merged since 0.3.13.
 - No change to service schemas or the notification Blueprint. Upgrade the
   HACS integration, restart HA and reload the dashboard; no Blueprint re-import

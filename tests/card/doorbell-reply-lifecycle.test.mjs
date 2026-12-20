@@ -15,7 +15,7 @@ async function fixture(t, { tts = false, fakeClock = false } = {}) {
     const { origin: requestOrigin, pathname } = new URL(route.request().url());
     if (requestOrigin !== origin) return route.abort();
     if (pathname === "/") return route.fulfill({ contentType: "text/html", body: '<!doctype html><script type="module" src="/frigate-vision-card.js"></script>' });
-    if (["/frigate-vision-card.js", "/vendor/lit-3.3.3.js", "/vendor/hls-1.7.4.js"].includes(pathname)) {
+    if (["/frigate-vision-card.js", "/vendor/lit-3.3.3.js", "/vendor/hls-1.7.5.js"].includes(pathname)) {
       return route.fulfill({ contentType: "text/javascript", path: fileURLToPath(new URL(pathname.slice(1), frontend)) });
     }
     return route.abort();
