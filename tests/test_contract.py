@@ -140,6 +140,16 @@ class HelperTests(unittest.TestCase):
             self.utils.extract_response_text(payload("Antwort <think>later</think>")),
             "Antwort <think>later</think>",
         )
+        # A template that already seeded <think> leaves a stray closing
+        # tag: everything up to and including it is thinking.
+        self.assertEqual(
+            self.utils.extract_response_text(payload("Denktext...</think>\n\nAntwort")),
+            "Antwort",
+        )
+        self.assertEqual(
+            self.utils.extract_response_text(payload("</think>Antwort")), "Antwort"
+        )
+        self.assertEqual(self.utils.extract_response_text(payload("</think>")), "")
 
     def test_extracts_finish_reason_and_usage(self):
         payload = {

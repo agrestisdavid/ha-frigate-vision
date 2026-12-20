@@ -71,7 +71,7 @@ separate and occurs before the provider request.
 
 ## Options
 
-Version 0.3.9 adds **Reasoning** to setup and options, with the values
+The **Reasoning** setting in setup and options offers the values
 **Server default**, **Off**, **Low**, **Medium**, **High** and **Extra high**
 (`server_default`, `none`, `low`, `medium`, `high`, `xhigh`). Server default
 omits `reasoning_effort` and preserves existing requests, including for
@@ -82,9 +82,13 @@ Strata Chat Completions endpoint for `none`. It affects only Frigate Vision
 requests, not the server's global settings. Existing entries with
 `server_default` or `none` keep working unchanged.
 
-If the server rejects the chosen value with HTTP 400 or 422, the integration
+If the server rejects the request with HTTP 400 or 422, the integration
 retries the request once without `reasoning_effort` (server default) and logs
-a warning naming the rejected value. Other errors are not retried this way.
+a warning with the HTTP status and the configured value. A 400 or 422 can
+have causes other than the effort value, so the warning does not claim that
+the value was rejected. This fallback also applies when **Off** (`none`) is
+configured: the retry omits `reasoning_effort`, so the model then thinks
+according to the server default. Other errors are not retried this way.
 
 A small token budget can be exhausted by thinking before any answer is produced.
 Increasing the token limit leaves more room for thinking and the description,

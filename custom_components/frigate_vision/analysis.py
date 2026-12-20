@@ -385,9 +385,9 @@ class OpenAICompatibleProvider:
                 "überschreitet die erlaubte Gesamtgröße von 25 MB."
             )
         effort = self._requested_reasoning_effort()
-        # One retry without reasoning_effort when the server rejects the
-        # chosen value (400/422) and an effort was actually sent. Other
-        # failures are never retried this way.
+        # One retry without reasoning_effort when the request is rejected
+        # with 400/422 and an effort was actually sent. Other failures
+        # are never retried this way.
         attempts = 2 if effort is not None else 1
         for attempt in range(attempts):
             body = (
@@ -419,12 +419,15 @@ class OpenAICompatibleProvider:
                             and response.status in {400, 422}
                             and effort is not None
                         ):
+                            # A 400/422 can have causes other than the
+                            # effort value, so do not blame it in the log.
                             _LOGGER.warning(
-                                "Model provider rejected reasoning_effort=%s "
-                                "(http_status=%s); retrying once without "
+                                "Model provider rejected the request "
+                                "(http_status=%s, configured "
+                                "reasoning_effort=%s); retrying once without "
                                 "reasoning_effort (server default)",
-                                effort,
                                 response.status,
+                                effort,
                             )
                             continue
                         detail = response_body.decode("utf-8", errors="replace")[
@@ -503,6 +506,9 @@ class OpenAICompatibleProvider:
                     usage=usage,
                 )
                 raise provider_error from err
+        # Unreachable: every attempt returns or raises. Guard against a
+        # future loop change silently returning None.
+        raise ProviderError("Der Modell-Endpunkt lieferte keine Antwort.")
 
 
 def _exception_chain(err: BaseException) -> Iterator[BaseException]:

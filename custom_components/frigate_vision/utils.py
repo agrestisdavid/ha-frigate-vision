@@ -91,17 +91,28 @@ def _strip_leading_think_blocks(text: str) -> str:
     instead of in a separate ``reasoning_content`` field. Thinking is
     never a description, so leading blocks are dropped. An unclosed
     opening tag swallows the remainder, which then counts as empty.
-    Blocks after the answer are left untouched.
+    Blocks after the answer are left untouched. When a chat template
+    already seeded ``<think>`` into the prompt, the server may emit
+    only a closing ``</think>``: everything up to and including the
+    first closing tag (before any opening tag) is then thinking.
     """
     result = text.strip()
     while True:
         opening = _THINK_OPEN.match(result)
-        if opening is None:
-            return result
-        closing = _THINK_CLOSE.search(result, opening.end())
-        if closing is None:
-            return ""
-        result = result[closing.end() :].lstrip()
+        if opening is not None:
+            closing = _THINK_CLOSE.search(result, opening.end())
+            if closing is None:
+                return ""
+            result = result[closing.end() :].lstrip()
+            continue
+        stray_close = _THINK_CLOSE.search(result)
+        opening_anywhere = _THINK_OPEN.search(result)
+        if stray_close is not None and (
+            opening_anywhere is None or stray_close.start() < opening_anywhere.start()
+        ):
+            result = result[stray_close.end() :].lstrip()
+            continue
+        return result
 
 
 def extract_finish_reason(payload: Any) -> str | None:

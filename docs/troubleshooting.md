@@ -79,9 +79,11 @@ with `--reasoning-format deepseek`:
   understand `reasoning_effort: "none"` and keep thinking anyway; sending it
   can also make the provider reject the request. Only select **Reasoning: Off**
   when the provider and model are known to support `reasoning_effort: "none"`.
-  If the server rejects a chosen value with HTTP 400 or 422, Frigate Vision
-  retries once without `reasoning_effort` and logs a warning with the
-  rejected value and the HTTP status.
+  If the server rejects the request with HTTP 400 or 422, Frigate Vision
+  retries once without `reasoning_effort` and logs a warning with the HTTP
+  status and the configured value. This fallback also applies to **Off**
+  (`none`): the retry omits `reasoning_effort`, so the model then thinks
+  according to the server default.
 
 ## The model claims it cannot see the image
 

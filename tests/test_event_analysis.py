@@ -1993,6 +1993,44 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("xhigh", log_text)
                 self.assertIn(f"http_status={status}", log_text)
                 self.assertNotIn("unknown reasoning_effort", log_text)
+                # The warning must not claim the effort itself was rejected:
+                # a 400/422 can have other causes.
+                self.assertNotIn("rejected reasoning_effort", log_text)
+
+    async def test_none_reasoning_effort_also_falls_back(self) -> None:
+        provider = ANALYSIS.OpenAICompatibleProvider(
+            FakeHass(),
+            {
+                "endpoint": "https://model.example.test/v1",
+                "model": "vision",
+                "reasoning_effort": "none",
+            },
+        )
+        success = json.dumps(
+            {
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {"content": "Eine Person steht an der Tür."},
+                    }
+                ]
+            }
+        ).encode()
+        provider._session = FakeSession(
+            FakeResponse(400, b"bad"),
+            FakeResponse(200, success),
+        )
+
+        with self.assertLogs(ANALYSIS._LOGGER, "WARNING") as captured:
+            result = await provider.analyze(jpeg(), "Describe.")
+
+        self.assertEqual(result, "Eine Person steht an der Tür.")
+        self.assertEqual(len(provider._session.calls), 2)
+        first = json.loads(provider._session.calls[0][1]["data"])
+        second = json.loads(provider._session.calls[1][1]["data"])
+        self.assertEqual(first["reasoning_effort"], "none")
+        self.assertNotIn("reasoning_effort", second)
+        self.assertNotIn("rejected reasoning_effort", "\n".join(captured.output))
 
     async def test_rejected_reasoning_effort_falls_back_only_once(self) -> None:
         provider = ANALYSIS.OpenAICompatibleProvider(
@@ -2043,6 +2081,93 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         provider._session = FakeSession(FakeResponse(500, b"boom"))
 
         with self.assertRaisesRegex(ANALYSIS.ProviderError, "HTTP 500"):
+            await provider.analyze(jpeg(), "Describe.")
+
+        self.assertEqual(len(provider._session.calls), 1)
+
+    async def test_transport_errors_are_logged_once_and_do_not_fall_back(
+        self,
+    ) -> None:
+        class FailingResponse:
+            def __init__(self, error: BaseException) -> None:
+                self.error = error
+
+            async def __aenter__(self):
+                raise self.error
+
+            async def __aexit__(self, _exc_type, _exc, _traceback):
+                return False
+
+        for error, fragment in (
+            (ANALYSIS.ClientError("connection refused"), "nicht erreichbar"),
+            (TimeoutError(), "Zeitlimit"),
+        ):
+            with self.subTest(error=type(error).__name__):
+                provider = ANALYSIS.OpenAICompatibleProvider(
+                    FakeHass(),
+                    {
+                        "endpoint": "https://model.example.test/v1",
+                        "model": "vision",
+                        "reasoning_effort": "xhigh",
+                    },
+                )
+                provider._session = FakeSession(FailingResponse(error))
+
+                with (
+                    self.assertLogs(ANALYSIS._LOGGER, "WARNING") as captured,
+                    self.assertRaises(ANALYSIS.ProviderError) as context,
+                ):
+                    await provider.analyze(jpeg(), "Describe.")
+
+                self.assertIn(fragment, str(context.exception))
+                self.assertIs(context.exception.__cause__, error)
+                # Exactly one warning for this single failed attempt.
+                self.assertEqual(len(captured.records), 1)
+                self.assertIn("http_status=None", captured.output[0])
+                # Transport errors never trigger the effort fallback.
+                self.assertEqual(len(provider._session.calls), 1)
+
+    async def test_provider_error_is_logged_exactly_once(self) -> None:
+        cases = [
+            FakeResponse(503, b"upstream down"),
+            FakeResponse(
+                200,
+                json.dumps(
+                    {"choices": [{"finish_reason": "stop", "message": {"content": ""}}]}
+                ).encode(),
+            ),
+        ]
+        for response in cases:
+            with self.subTest(status=response.status):
+                provider = ANALYSIS.OpenAICompatibleProvider(
+                    FakeHass(),
+                    {"endpoint": "https://model.example.test/v1", "model": "vision"},
+                )
+                provider._session = FakeSession(response)
+
+                with (
+                    self.assertLogs(ANALYSIS._LOGGER, "WARNING") as captured,
+                    self.assertRaises(ANALYSIS.ProviderError),
+                ):
+                    await provider.analyze(jpeg(), "Describe.")
+
+                self.assertEqual(len(captured.records), 1)
+
+    async def test_empty_response_with_effort_does_not_fall_back(self) -> None:
+        provider = ANALYSIS.OpenAICompatibleProvider(
+            FakeHass(),
+            {
+                "endpoint": "https://model.example.test/v1",
+                "model": "vision",
+                "reasoning_effort": "high",
+            },
+        )
+        body = json.dumps(
+            {"choices": [{"finish_reason": "stop", "message": {"content": ""}}]}
+        ).encode()
+        provider._session = FakeSession(FakeResponse(200, body))
+
+        with self.assertRaisesRegex(ANALYSIS.ProviderError, "leere Antwort"):
             await provider.analyze(jpeg(), "Describe.")
 
         self.assertEqual(len(provider._session.calls), 1)
