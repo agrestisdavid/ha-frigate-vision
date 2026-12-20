@@ -61,11 +61,13 @@ from .const import (
     MAX_VIDEO_DURATION,
     MAX_VIDEO_PAYLOAD_BYTES,
     MIN_VIDEO_DURATION,
-    REASONING_EFFORT_NONE,
+    REASONING_EFFORT_SERVER_DEFAULT,
 )
 from .utils import (
     event_description,
+    extract_finish_reason,
     extract_response_text,
+    extract_usage,
     normalize_chat_completions_url,
     validate_event_id,
 )
@@ -117,6 +119,31 @@ class FrigateAuthenticationError(FrigateEventError):
 
 class VideoFramesUnavailable(FrigateEventError):
     """The complete recording window could not be assembled."""
+
+
+def _log_provider_error(
+    error: ProviderError,
+    *,
+    http_status: int | None,
+    finish_reason: str | None,
+    usage: dict[str, int] | None,
+) -> None:
+    """Log a provider failure without images, prompts or response bodies."""
+    # HTTP error messages embed a provider response snippet for the user;
+    # the log keeps only the status, never the body itself.
+    cause = (
+        "HTTP error" if http_status is not None and http_status >= 400 else str(error)
+    )
+    _LOGGER.warning(
+        "Model provider request failed: %s "
+        "(http_status=%s, finish_reason=%s, "
+        "prompt_tokens=%s, completion_tokens=%s)",
+        cause,
+        http_status,
+        finish_reason,
+        usage.get("prompt_tokens") if usage else None,
+        usage.get("completion_tokens") if usage else None,
+    )
 
 
 async def _read_limited_response(
@@ -311,7 +338,16 @@ class OpenAICompatibleProvider:
             "image_url": {"url": f"data:image/jpeg;base64,{encoded}"},
         }
 
-    def _serialize_request(self, content: list[dict[str, Any]]) -> bytes:
+    def _requested_reasoning_effort(self) -> str | None:
+        """Return the configured effort to send, or None for server default."""
+        value = self._reasoning_effort
+        if not isinstance(value, str) or value == REASONING_EFFORT_SERVER_DEFAULT:
+            return None
+        return value
+
+    def _serialize_request(
+        self, content: list[dict[str, Any]], *, include_reasoning_effort: bool = True
+    ) -> bytes:
         """Encode the Chat Completions payload counted against the byte limit."""
         request = {
             "model": self._model,
@@ -323,8 +359,9 @@ class OpenAICompatibleProvider:
             ],
             "max_tokens": self._max_tokens,
         }
-        if self._reasoning_effort == REASONING_EFFORT_NONE:
-            request["reasoning_effort"] = REASONING_EFFORT_NONE
+        effort = self._requested_reasoning_effort()
+        if include_reasoning_effort and effort is not None:
+            request["reasoning_effort"] = effort
         return json.dumps(request, ensure_ascii=False, separators=(",", ":")).encode(
             "utf-8"
         )
@@ -347,52 +384,125 @@ class OpenAICompatibleProvider:
                 "Der serialisierte Provider-Payload der Videosequenz "
                 "überschreitet die erlaubte Gesamtgröße von 25 MB."
             )
-        try:
-            async with self._session.post(
-                self._endpoint,
-                headers=headers,
-                data=request_body,
-                timeout=ClientTimeout(total=request_timeout),
-            ) as response:
-                body = await _read_limited_response(
-                    response,
-                    ProviderError,
-                    "Die Antwort des Modell-Endpunkts",
-                    max_bytes=MAX_PROVIDER_RESPONSE_BYTES,
-                    size_label="1 MB",
-                )
-                if response.status >= 400:
-                    detail = body.decode("utf-8", errors="replace")[:300].strip()
-                    if response.status in {401, 403}:
+        effort = self._requested_reasoning_effort()
+        # One retry without reasoning_effort when the server rejects the
+        # chosen value (400/422) and an effort was actually sent. Other
+        # failures are never retried this way.
+        attempts = 2 if effort is not None else 1
+        for attempt in range(attempts):
+            body = (
+                request_body
+                if attempt == 0
+                else self._serialize_request(content, include_reasoning_effort=False)
+            )
+            http_status: int | None = None
+            finish_reason: str | None = None
+            usage: dict[str, int] | None = None
+            try:
+                async with self._session.post(
+                    self._endpoint,
+                    headers=headers,
+                    data=body,
+                    timeout=ClientTimeout(total=request_timeout),
+                ) as response:
+                    http_status = response.status
+                    response_body = await _read_limited_response(
+                        response,
+                        ProviderError,
+                        "Die Antwort des Modell-Endpunkts",
+                        max_bytes=MAX_PROVIDER_RESPONSE_BYTES,
+                        size_label="1 MB",
+                    )
+                    if response.status >= 400:
+                        if (
+                            attempt == 0
+                            and response.status in {400, 422}
+                            and effort is not None
+                        ):
+                            _LOGGER.warning(
+                                "Model provider rejected reasoning_effort=%s "
+                                "(http_status=%s); retrying once without "
+                                "reasoning_effort (server default)",
+                                effort,
+                                response.status,
+                            )
+                            continue
+                        detail = response_body.decode("utf-8", errors="replace")[
+                            :300
+                        ].strip()
+                        if response.status in {401, 403}:
+                            raise ProviderError(
+                                "Der Modell-Endpunkt hat die Zugangsdaten abgelehnt."
+                            )
                         raise ProviderError(
-                            "Der Modell-Endpunkt hat die Zugangsdaten abgelehnt."
+                            f"Der Modell-Endpunkt antwortete mit HTTP "
+                            f"{response.status}: {detail or 'ohne Fehlertext'}"
+                        )
+                    try:
+                        payload = json.loads(response_body)
+                    except (ValueError, UnicodeDecodeError) as err:
+                        raise ProviderError(
+                            "Der Modell-Endpunkt lieferte kein gültiges JSON."
+                        ) from err
+                    finish_reason = extract_finish_reason(payload)
+                    usage = extract_usage(payload)
+                text = extract_response_text(payload)
+                if not text:
+                    if finish_reason == "length":
+                        raise ProviderError(
+                            f"Das Modell hat das Token-Limit von {self._max_tokens} "
+                            "Tokens (max_tokens) mit Nachdenken verbraucht, bevor es "
+                            "antwortete. Erhöhe max_tokens oder passe "
+                            "reasoning_effort an."
                         )
                     raise ProviderError(
-                        f"Der Modell-Endpunkt antwortete mit HTTP "
-                        f"{response.status}: {detail or 'ohne Fehlertext'}"
+                        "Der Modell-Endpunkt lieferte eine leere Antwort."
                     )
-                try:
-                    payload = json.loads(body)
-                except (ValueError, UnicodeDecodeError) as err:
-                    raise ProviderError(
-                        "Der Modell-Endpunkt lieferte kein gültiges JSON."
-                    ) from err
-        except ProviderError:
-            raise
-        except TimeoutError as err:
-            raise ProviderError(
-                f"Die Analyse hat das Zeitlimit von {request_timeout} Sekunden "
-                "überschritten."
-            ) from err
-        except ClientError as err:
-            raise ProviderError(
-                f"Der Modell-Endpunkt ist nicht erreichbar: {err}"
-            ) from err
-
-        text = extract_response_text(payload)
-        if not text:
-            raise ProviderError("Der Modell-Endpunkt lieferte eine leere Antwort.")
-        return text
+                if finish_reason == "length":
+                    # Keep the partial answer: it may still describe the event
+                    # usefully, but warn so the token budget can be raised.
+                    _LOGGER.warning(
+                        "Model provider response truncated at the token limit; "
+                        "using the partial answer "
+                        "(http_status=%s, finish_reason=length, "
+                        "prompt_tokens=%s, completion_tokens=%s, max_tokens=%s)",
+                        http_status,
+                        usage.get("prompt_tokens") if usage else None,
+                        usage.get("completion_tokens") if usage else None,
+                        self._max_tokens,
+                    )
+                return text
+            except ProviderError as err:
+                _log_provider_error(
+                    err,
+                    http_status=http_status,
+                    finish_reason=finish_reason,
+                    usage=usage,
+                )
+                raise
+            except TimeoutError as err:
+                provider_error = ProviderError(
+                    f"Die Analyse hat das Zeitlimit von {request_timeout} Sekunden "
+                    "überschritten."
+                )
+                _log_provider_error(
+                    provider_error,
+                    http_status=http_status,
+                    finish_reason=finish_reason,
+                    usage=usage,
+                )
+                raise provider_error from err
+            except ClientError as err:
+                provider_error = ProviderError(
+                    f"Der Modell-Endpunkt ist nicht erreichbar: {err}"
+                )
+                _log_provider_error(
+                    provider_error,
+                    http_status=http_status,
+                    finish_reason=finish_reason,
+                    usage=usage,
+                )
+                raise provider_error from err
 
 
 def _exception_chain(err: BaseException) -> Iterator[BaseException]:

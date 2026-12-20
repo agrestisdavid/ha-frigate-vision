@@ -111,6 +111,53 @@ class HelperTests(unittest.TestCase):
             "one\ntwo",
         )
 
+    def test_strips_leading_think_blocks_from_content(self):
+        def payload(content):
+            return {"choices": [{"message": {"content": content}}]}
+
+        self.assertEqual(
+            self.utils.extract_response_text(
+                payload("<think>thinking</think>\nAntwort")
+            ),
+            "Antwort",
+        )
+        self.assertEqual(
+            self.utils.extract_response_text(
+                payload("<think>a</think> <think>b</think>Antwort")
+            ),
+            "Antwort",
+        )
+        self.assertEqual(
+            self.utils.extract_response_text(payload("<think>only thinking</think>")),
+            "",
+        )
+        self.assertEqual(
+            self.utils.extract_response_text(payload("<think>unclosed thinking")),
+            "",
+        )
+        # Thinking inline after the answer is left untouched.
+        self.assertEqual(
+            self.utils.extract_response_text(payload("Antwort <think>later</think>")),
+            "Antwort <think>later</think>",
+        )
+
+    def test_extracts_finish_reason_and_usage(self):
+        payload = {
+            "choices": [{"finish_reason": "length"}],
+            "usage": {
+                "prompt_tokens": 12,
+                "completion_tokens": 500,
+                "total_tokens": 512,
+            },
+        }
+        self.assertEqual(self.utils.extract_finish_reason(payload), "length")
+        self.assertEqual(
+            self.utils.extract_usage(payload),
+            {"prompt_tokens": 12, "completion_tokens": 500},
+        )
+        self.assertIsNone(self.utils.extract_finish_reason({"choices": []}))
+        self.assertIsNone(self.utils.extract_usage({"usage": {"prompt_tokens": "x"}}))
+
     def test_reads_only_canonical_event_description(self):
         self.assertEqual(
             self.utils.event_description(
@@ -193,7 +240,7 @@ class PackageContractTests(unittest.TestCase):
             )
             self.assertEqual(
                 set(translation["selector"]["reasoning_effort"]["options"]),
-                {"server_default", "none"},
+                {"server_default", "none", "low", "medium", "high", "xhigh"},
             )
             self.assertIn(
                 "reasoning_effort", translation["options"]["step"]["init"]["data"]

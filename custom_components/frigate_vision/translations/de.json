@@ -48,7 +48,7 @@
           "go2rtc_url": "Optionaler lokaler/interner Override. Leer lassen für den Home-Assistant-Proxy. Externe Clients verwenden diese URL niemals.",
           "go2rtc_url_external": "Leer lassen, um extern den Home-Assistant-Proxy zu verwenden. Externe Clients fallen niemals auf die lokale go2rtc-URL zurück.",
           "go2rtc_modes": "Kommagetrennt: webrtc,mse,mp4,hls,mjpeg. WebRTC wird zuerst versucht, MSE ist der erste Fallback.",
-          "reasoning_effort": "Servervorgabe behält die Einstellung des Modellservers bei. Aus deaktiviert das Nachdenken für Analysen; der Anbieter und das Modell müssen dies unterstützen.",
+          "reasoning_effort": "Servervorgabe behält die Einstellung des Modellservers bei. Aus deaktiviert das Nachdenken. Niedrig, Mittel, Hoch und Sehr hoch senden reasoning_effort mit diesem Grad; der Anbieter und das Modell müssen den gewählten Wert unterstützen.",
           "max_tokens": "Obergrenze für erzeugte Tokens. Bei Reasoning-Modellen kann auch internes Nachdenken dieses Budget verbrauchen."
         }
       }
@@ -98,7 +98,7 @@
           "go2rtc_url": "Optionaler lokaler/interner Override. Leer lassen für den Home-Assistant-Proxy. Externe Clients verwenden diese URL niemals.",
           "go2rtc_url_external": "Leer lassen, um extern den Home-Assistant-Proxy zu verwenden. Externe Clients fallen niemals auf die lokale go2rtc-URL zurück.",
           "go2rtc_modes": "Kommagetrennt: webrtc,mse,mp4,hls,mjpeg. WebRTC wird zuerst versucht, MSE ist der erste Fallback.",
-          "reasoning_effort": "Servervorgabe behält die Einstellung des Modellservers bei. Aus deaktiviert das Nachdenken für Analysen; der Anbieter und das Modell müssen dies unterstützen.",
+          "reasoning_effort": "Servervorgabe behält die Einstellung des Modellservers bei. Aus deaktiviert das Nachdenken. Niedrig, Mittel, Hoch und Sehr hoch senden reasoning_effort mit diesem Grad; der Anbieter und das Modell müssen den gewählten Wert unterstützen.",
           "max_tokens": "Obergrenze für erzeugte Tokens. Bei Reasoning-Modellen kann auch internes Nachdenken dieses Budget verbrauchen."
         }
       }
@@ -114,7 +114,11 @@
     "reasoning_effort": {
       "options": {
         "server_default": "Servervorgabe",
-        "none": "Aus"
+        "none": "Aus",
+        "low": "Niedrig",
+        "medium": "Mittel",
+        "high": "Hoch",
+        "xhigh": "Sehr hoch"
       }
     }
   }

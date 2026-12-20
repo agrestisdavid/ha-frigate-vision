@@ -36,8 +36,7 @@ from .const import (
     EVENT_IMAGE_SOURCE_RECORDING,
     EVENT_IMAGE_SOURCE_SNAPSHOT,
     FRIGATE_DOMAIN,
-    REASONING_EFFORT_NONE,
-    REASONING_EFFORT_SERVER_DEFAULT,
+    REASONING_EFFORT_OPTIONS,
     VALID_EVENT_IMAGE_SOURCES,
     VALID_REASONING_EFFORTS,
 )
@@ -155,7 +154,7 @@ def _provider_schema(defaults: dict[str, Any]) -> vol.Schema:
                 default=defaults.get(CONF_REASONING_EFFORT, DEFAULT_REASONING_EFFORT),
             ): selector.SelectSelector(
                 selector.SelectSelectorConfig(
-                    options=[REASONING_EFFORT_SERVER_DEFAULT, REASONING_EFFORT_NONE],
+                    options=list(REASONING_EFFORT_OPTIONS),
                     mode=selector.SelectSelectorMode.DROPDOWN,
                     translation_key="reasoning_effort",
                 )
