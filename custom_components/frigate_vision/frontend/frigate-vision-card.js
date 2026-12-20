@@ -1,4 +1,4 @@
-const CARD_VERSION = "0.5.7";
+const CARD_VERSION = "0.5.8";
 
 const VALID_LIVE_PROVIDERS = ["auto", "go2rtc", "mjpeg", "off"];
 const VALID_GO2RTC_MODES = ["webrtc", "mse", "mp4", "hls", "mjpeg"];
@@ -570,7 +570,7 @@ import {
 // The vendored ESM HLS build runs transmuxing on the main thread unless a
 // separately served workerPath is configured. Keep the prior no-worker delivery
 // model rather than adding a new runtime asset or network path for this update.
-const HLS_MODULE = "./vendor/hls-1.7.4.js";
+const HLS_MODULE = "./vendor/hls-1.7.5.js";
 let _hlsLoadPromise = null;
 function loadHls() {
   if (_hlsLoadPromise) return _hlsLoadPromise;

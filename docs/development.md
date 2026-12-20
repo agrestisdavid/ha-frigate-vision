@@ -255,6 +255,16 @@ stable-only; never describe manual checks as already completed.
 Never publish a release from manually copied Home Assistant files. Subsequent
 fixes should use a new GitHub tag and HACS version.
 
+## Version 0.5.8
+
+- The bundled card now ships the hls.js **1.7.5** browser bundle instead of
+  1.7.4. Development tooling merged since 0.5.7 is updated to Playwright
+  **1.66.0**, Ruff **0.17.7** and actions/setup-node **7.2.0**.
+- No change to configuration, services, entities or the notification
+  Blueprint. From 0.5.7, update Frigate Vision in HACS / Marketplace,
+  restart Home Assistant and reload the dashboard; no Blueprint re-import
+  or configuration migration is required.
+
 ## Version 0.5.7
 
 - Thinking (reasoning) models that exhaust the token limit before answering
