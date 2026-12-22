@@ -57,6 +57,13 @@ Muted events, events without a notification slot, and shadow mode do not gain
 an error push. Re-import the Blueprint to apply this change; updating the HACS
 integration alone does not update an installed Blueprint.
 
+When Frigate returned 404 for every event lookup, the error message says that
+the event was not available in Frigate at the time of analysis, and
+`fv_event_not_stored` is true. This needs both the updated integration and a
+re-imported Blueprint; mixing an older version of either keeps the general
+message. See
+[Event was not available in Frigate](troubleshooting.md#event-was-not-available-in-frigate).
+
 A completed analysis survives a Frigate storage failure. `fv_analysis.store_error`
 reports an unconfirmed write and `fv_stored` stays false, while the description
 is still available for the final notification.
@@ -69,6 +76,7 @@ The action selector receives stable variables including:
   `fv_sub_label_score`;
 - `fv_notification_tag` and `fv_notification_group`;
 - snapshot, thumbnail, and clip URLs;
+- `fv_error_message` and `fv_event_not_stored` when analysis fails;
 - `fv_analysis`, `fv_response_text`, `fv_stored`, and `fv_cached`.
 - `fv_media_type`, `fv_image_source`, `fv_image_has_overlay`, and
   `fv_source_frame_time`;

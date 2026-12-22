@@ -619,6 +619,43 @@ class BlueprintRuntimeTests(unittest.TestCase):
                 if expected:
                     self.assertEqual(run.notifications[-1]["fv_phase"], "error")
 
+    def test_unstored_event_has_its_own_message_and_other_errors_do_not(self):
+        general = "Die Frigate-Vision-Analyse ist fehlgeschlagen oder leer geblieben."
+        unstored = (
+            "Zum Zeitpunkt der Analyse war das Ereignis in Frigate nicht verfügbar."
+        )
+        for media, service in (
+            ("image", "frigate_vision.analyze_event"),
+            ("video", "frigate_vision.analyze_event_video"),
+        ):
+            # None: an older integration never creates the state.
+            for event_ids, expected in (
+                (None, general),
+                ([], general),
+                (["other-event"], general),
+                (["other-event", "test-event"], unstored),
+            ):
+                with self.subTest(media=media, event_ids=event_ids):
+                    run = alarm_run(analysis_media_type=media)
+                    run.fail_services.add(service)
+                    if event_ids is not None:
+                        run.attrs["frigate_vision.unstored_events"] = {
+                            "event_ids": event_ids
+                        }
+                    result = run.run()
+                    self.assertEqual(len(run.notifications), 2)
+                    self.assertEqual(run.notifications[-1]["fv_phase"], "error")
+                    self.assertEqual(run.notifications[-1]["fv_message"], expected)
+                    self.assertEqual(result["fv_error_message"], expected)
+                    self.assertEqual(run.diagnostics, ["test.error"])
+
+        run = alarm_run()
+        run.attrs["frigate_vision.unstored_events"] = {"event_ids": ["test-event"]}
+        result = run.run()
+        self.assertEqual(result["fv_phase"], "analysis")
+        self.assertEqual(result["fv_error_message"], "")
+        self.assertIs(result["fv_event_not_stored"], False)
+
     def test_notification_failure_does_not_stop_analysis_or_reopen_slot(self):
         run = alarm_run()
         run.fail_services.add("test.notify")

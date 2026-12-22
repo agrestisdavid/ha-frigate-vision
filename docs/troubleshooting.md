@@ -24,6 +24,26 @@ and REST availability may trail the first message. Frigate Vision waits
 up to the configured recording timeout, then gives the detect event snapshot a
 separate five-second fallback window.
 
+## Event was not available in Frigate
+
+Symptom: the notification or log says “Zum Zeitpunkt der Analyse war das
+Ereignis in Frigate nicht verfügbar.”
+
+Every event lookup during the wait returned 404. The response does not say why.
+Frigate publishes a tracked object over MQTT before it stores the event, so
+possible reasons include:
+
+- the object has not changed position, and Frigate has not stored it;
+- the object did not enter the configured `required_zones`;
+- the event was deleted;
+- Frigate had not stored the event yet and may still do so later.
+
+Other failures keep the general error message. The integration lists the last
+50 affected event IDs in the `event_ids` attribute of the state
+`frigate_vision.unstored_events`, which exists only while there are any. The
+Blueprint reads it, because `continue_on_error` hides the error text from an
+automation. Re-import the Blueprint to see the message in notifications.
+
 ## Recording frames fall back to an event snapshot
 
 An in-progress event can be visible before Frigate has finalized the recording

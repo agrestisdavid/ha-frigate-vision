@@ -255,6 +255,20 @@ stable-only; never describe manual checks as already completed.
 Never publish a release from manually copied Home Assistant files. Subsequent
 fixes should use a new GitHub tag and HACS version.
 
+## Version 0.5.9
+
+- An analysis whose event Frigate answered with HTTP 404 on every lookup now
+  fails with its own message: the event was not available in Frigate at the
+  time of the analysis. Mixed failures and events that load late keep the
+  general error. See [Troubleshooting](troubleshooting.md).
+- The affected event IDs (last 50) are listed in the `event_ids` attribute of
+  the new state `frigate_vision.unstored_events`, which the notification
+  Blueprint reads to show that message.
+- From 0.5.8, update Frigate Vision in HACS / Marketplace, restart Home
+  Assistant and reload the dashboard. **Re-import the notification Blueprint**
+  to show the message in notifications; an older Blueprint keeps working with
+  the general message. No configuration migration is required.
+
 ## Version 0.5.8
 
 - The bundled card now ships the hls.js **1.7.5** browser bundle instead of
