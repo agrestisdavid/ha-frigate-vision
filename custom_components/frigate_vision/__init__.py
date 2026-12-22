@@ -236,7 +236,7 @@ def _resolve_runtime(
 
 
 def _mark_event_unstored(hass: HomeAssistant, event_id: str, unstored: bool) -> None:
-    """Publish which recent analyses failed because Frigate had no event.
+    """Publish recent analyses that failed because every event lookup was a 404.
 
     Only the latest outcome of an event counts, so any other result clears it.
     """
@@ -260,7 +260,7 @@ def _mark_event_unstored(hass: HomeAssistant, event_id: str, unstored: bool) -> 
 
 @contextmanager
 def _event_service_errors(hass: HomeAssistant, event_id: str) -> Iterator[None]:
-    """Translate analysis errors and record whether the event was never stored."""
+    """Translate analysis errors and record events that Frigate did not have."""
     unstored = False
     try:
         yield

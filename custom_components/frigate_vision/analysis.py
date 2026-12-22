@@ -119,7 +119,7 @@ class FrigateAuthenticationError(FrigateEventError):
 
 
 class EventNotStoredError(FrigateEventError):
-    """Frigate answered 404 for the event until the readiness window ended."""
+    """Every lookup of the event during the readiness window returned 404."""
 
 
 class VideoFramesUnavailable(FrigateEventError):
@@ -1034,6 +1034,36 @@ async def _sleep_for_retry(attempt: int, deadline: float) -> None:
     await asyncio.sleep(min(delay, remaining))
 
 
+class _EventLookup:
+    """Fetch one event and track whether every lookup so far returned 404.
+
+    One instance follows an analysis through all of its readiness phases.
+    """
+
+    def __init__(self, runtime: RuntimeData, event_id: str) -> None:
+        self._runtime = runtime
+        self._event_id = event_id
+        self._not_found = 0
+        self._attempts = 0
+
+    @property
+    def always_not_found(self) -> bool:
+        """Return whether there were lookups and none ended differently."""
+        return 0 < self._attempts == self._not_found
+
+    async def get(self, *, timeout: float) -> dict[str, Any]:
+        """Fetch the event once, leaving errors and retries to the caller."""
+        self._attempts += 1
+        try:
+            return await self._runtime.frigate.get_event(
+                self._event_id, timeout=timeout
+            )
+        except FrigateEventError as err:
+            if err.status == 404 and not err.during_auth:
+                self._not_found += 1
+            raise
+
+
 async def _wait_for_detect_snapshot(
     runtime: RuntimeData,
     *,
@@ -1041,20 +1071,16 @@ async def _wait_for_detect_snapshot(
     force: bool,
     deadline: float,
     timeout_seconds: float,
-    event_seen: bool = False,
+    lookup: _EventLookup | None = None,
 ) -> _EventSnapshot:
     """Prefer a clean event snapshot, then use the annotated snapshot."""
+    lookup = lookup or _EventLookup(runtime, event_id)
     attempt = 0
     last_error: FrigateEventError | None = None
-    event_missing = False
 
     while monotonic() < deadline:
-        event = None
         try:
-            event = await runtime.frigate.get_event(
-                event_id,
-                timeout=_source_attempt_timeout(deadline),
-            )
+            event = await lookup.get(timeout=_source_attempt_timeout(deadline))
             cached_description = event_description(event)
             if cached_description and not force:
                 return _EventSnapshot.cached(event, cached_description)
@@ -1089,21 +1115,18 @@ async def _wait_for_detect_snapshot(
             if not err.transient:
                 raise
             last_error = err
-            event_seen = event_seen or event is not None
-            event_missing = err.status == 404 and not err.during_auth
 
         if deadline - monotonic() <= 0:
             break
         await _sleep_for_retry(attempt, deadline)
         attempt += 1
 
-    # Frigate publishes tracked objects over MQTT before it stores them and never
-    # stores an object that did not move. An event that existed at any point, or a
-    # last attempt that failed differently, has another cause.
-    if event_missing and not event_seen:
+    # The 404s do not reveal why the event is unavailable. A single lookup that
+    # ended differently already points to another problem.
+    if lookup.always_not_found:
         raise EventNotStoredError(
-            f"Frigate hat das Ereignis {event_id} nicht gespeichert, vermutlich "
-            "weil sich das Objekt nicht bewegt hat.",
+            f"Frigate-Ereignis {event_id}: Zum Zeitpunkt der Analyse war das "
+            "Ereignis in Frigate nicht verfügbar.",
             status=404,
         )
 
@@ -1121,9 +1144,10 @@ async def _wait_for_recording_snapshot(
     event_id: str,
     force: bool,
     wait_timeout: float,
-    event_seen: bool = False,
+    lookup: _EventLookup | None = None,
 ) -> _EventSnapshot:
     """Prefer a recording-role frame, then use event-snapshot fallbacks."""
+    lookup = lookup or _EventLookup(runtime, event_id)
     deadline = monotonic() + max(0.0, wait_timeout)
     attempt = 0
     first_attempt = True
@@ -1132,14 +1156,12 @@ async def _wait_for_recording_snapshot(
     while first_attempt or monotonic() < deadline:
         first_attempt = False
         try:
-            event = await runtime.frigate.get_event(
-                event_id,
+            event = await lookup.get(
                 timeout=_source_attempt_timeout(
                     deadline,
                     allow_expired_attempt=allow_immediate_attempt,
                 ),
             )
-            event_seen = True
             cached_description = event_description(event)
             if cached_description and not force:
                 return _EventSnapshot.cached(event, cached_description)
@@ -1184,7 +1206,7 @@ async def _wait_for_recording_snapshot(
         force=force,
         deadline=monotonic() + DETECT_FALLBACK_TIMEOUT,
         timeout_seconds=DETECT_FALLBACK_TIMEOUT,
-        event_seen=event_seen,
+        lookup=lookup,
     )
 
 
@@ -1193,7 +1215,7 @@ async def _acquire_event_snapshot(
     *,
     event_id: str,
     force: bool,
-    event_seen: bool = False,
+    lookup: _EventLookup | None = None,
 ) -> _EventSnapshot:
     """Acquire an event image according to the config-entry source policy."""
     config = merged_config(runtime.entry)
@@ -1205,7 +1227,7 @@ async def _acquire_event_snapshot(
             force=force,
             deadline=monotonic() + EVENT_READINESS_TIMEOUT,
             timeout_seconds=EVENT_READINESS_TIMEOUT,
-            event_seen=event_seen,
+            lookup=lookup,
         )
 
     return await _wait_for_recording_snapshot(
@@ -1213,7 +1235,7 @@ async def _acquire_event_snapshot(
         event_id=event_id,
         force=force,
         wait_timeout=_recording_wait_timeout(runtime),
-        event_seen=event_seen,
+        lookup=lookup,
     )
 
 
@@ -1224,7 +1246,7 @@ async def _analyze_event_once(
     camera_entity: str | None,
     prompt: str,
     force: bool,
-    event_seen: bool = False,
+    lookup: _EventLookup | None = None,
 ) -> dict[str, Any]:
     """Run one cache/readiness/provider pipeline for an exact event."""
     key_frame = runtime.frigate.key_frame_url(event_id, camera_entity)
@@ -1239,7 +1261,7 @@ async def _analyze_event_once(
         runtime,
         event_id=event_id,
         force=force,
-        event_seen=event_seen,
+        lookup=lookup,
     )
     if cached_description:
         return {
@@ -1298,6 +1320,7 @@ async def _wait_for_video_event(
     runtime: RuntimeData,
     *,
     event_id: str,
+    lookup: _EventLookup,
     deadline: float,
     allow_immediate_attempt: bool,
 ) -> tuple[dict[str, Any], str, float]:
@@ -1308,8 +1331,7 @@ async def _wait_for_video_event(
     while first_attempt or monotonic() < deadline:
         first_attempt = False
         try:
-            event = await runtime.frigate.get_event(
-                event_id,
+            event = await lookup.get(
                 timeout=_source_attempt_timeout(
                     deadline,
                     allow_expired_attempt=allow_immediate_attempt,
@@ -1474,10 +1496,12 @@ async def _analyze_event_video_once(
     deadline = monotonic() + wait_timeout
     allow_immediate_attempt = wait_timeout <= 0
     center_time: float | None = None
+    lookup = _EventLookup(runtime, event_id)
     try:
         event, camera, center_time = await _wait_for_video_event(
             runtime,
             event_id=event_id,
+            lookup=lookup,
             deadline=deadline,
             allow_immediate_attempt=allow_immediate_attempt,
         )
@@ -1498,7 +1522,7 @@ async def _analyze_event_video_once(
             camera_entity=camera_entity,
             prompt=prompt,
             force=True,
-            event_seen=center_time is not None,
+            lookup=lookup,
         )
         fallback_time = fallback.get("source_frame_time")
         window_center = center_time if center_time is not None else fallback_time

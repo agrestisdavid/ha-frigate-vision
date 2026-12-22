@@ -756,7 +756,7 @@ actions:
                (state_attr('frigate_vision.unstored_events', 'event_ids') or []) }}
       fv_error_message: >-
         {{ '' if fv_analysis_ok
-           else 'Frigate hat das Ereignis nicht gespeichert, vermutlich weil sich das Objekt nicht bewegt hat.'
+           else 'Zum Zeitpunkt der Analyse war das Ereignis in Frigate nicht verfügbar.'
            if fv_event_not_stored
            else 'Die Frigate-Vision-Analyse ist fehlgeschlagen oder leer geblieben.' }}
       fv_phase: >-

@@ -24,15 +24,19 @@ and REST availability may trail the first message. Frigate Vision waits
 up to the configured recording timeout, then gives the detect event snapshot a
 separate five-second fallback window.
 
-## Event was never stored by Frigate
+## Event was not available in Frigate
 
-Symptom: the notification or log says “Frigate hat das Ereignis … nicht
-gespeichert, vermutlich weil sich das Objekt nicht bewegt hat.”
+Symptom: the notification or log says “Zum Zeitpunkt der Analyse war das
+Ereignis in Frigate nicht verfügbar.”
 
-Frigate publishes a tracked object over MQTT before it stores the event, and it
-does not store an object that never changed position. Its event API then keeps
-returning 404, so waiting longer does not help. The cause is only probable: an
-event outside `snapshots.required_zones` or a deleted event also returns 404.
+Every event lookup during the wait returned 404. The response does not say why.
+Frigate publishes a tracked object over MQTT before it stores the event, so
+possible reasons include:
+
+- the object has not changed position, and Frigate has not stored it;
+- the object did not enter the configured `required_zones`;
+- the event was deleted;
+- Frigate had not stored the event yet and may still do so later.
 
 Other failures keep the general error message. The integration lists the last
 50 affected event IDs in the `event_ids` attribute of the state

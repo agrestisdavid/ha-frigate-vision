@@ -1344,7 +1344,7 @@ class EventAnalysisTests(unittest.IsolatedAsyncioTestCase):
             patch.object(self.analysis.asyncio, "sleep", clock.sleep),
             self.assertRaisesRegex(
                 self.analysis.EventNotStoredError,
-                "nicht gespeichert, vermutlich weil sich das Objekt nicht bewegt",
+                "Zum Zeitpunkt der Analyse war das Ereignis in Frigate nicht",
             ),
         ):
             await self.analysis.analyze_event(
@@ -1361,9 +1361,11 @@ class EventAnalysisTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(provider.calls, 0)
         self.assertEqual(frigate.write_calls, 0)
 
-    async def failed_analysis(self, frigate, *, video, recording, provider=None):
+    async def failed_analysis(
+        self, frigate, *, video, recording, provider=None, clock=None
+    ):
         """Return the error and simulated duration of one failing analysis."""
-        clock = Clock()
+        clock = clock or Clock()
         provider = provider or FakeProvider(self.analysis)
         build = self.recording_runtime if recording else self.runtime
         call = {
@@ -1404,8 +1406,8 @@ class EventAnalysisTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIs(type(error), self.analysis.EventNotStoredError)
                 self.assertEqual(
                     str(error),
-                    f"Frigate hat das Ereignis {self.event_id} nicht gespeichert, "
-                    "vermutlich weil sich das Objekt nicht bewegt hat.",
+                    f"Frigate-Ereignis {self.event_id}: Zum Zeitpunkt der Analyse "
+                    "war das Ereignis in Frigate nicht verfügbar.",
                 )
                 self.assertEqual(waited, seconds)
 
@@ -1450,6 +1452,73 @@ class EventAnalysisTests(unittest.IsolatedAsyncioTestCase):
                 provider=FakeProvider(self.analysis, error=timeout),
             )
             self.assertIs(failure, timeout)
+
+    async def test_any_other_lookup_failure_before_404s_keeps_general_error(
+        self,
+    ) -> None:
+        def error(status=None, *, during_auth=False):
+            result = self.analysis.FrigateEventError(
+                "n/a", transient=True, status=status
+            )
+            result.during_auth = during_auth
+            return result
+
+        # Only the first lookup differs. With a recording or video phase it
+        # belongs to that phase, and every fallback lookup returns 404.
+        for name, first in (
+            ("server error", error(503)),
+            ("unreachable", error()),
+            ("login route 404", error(404, during_auth=True)),
+        ):
+            for video in (False, True):
+                for recording in (False, True):
+                    with self.subTest(case=name, video=video, recording=recording):
+                        frigate = FakeFrigate([first, error(404)], [b"unused"])
+                        failure, _waited = await self.failed_analysis(
+                            frigate, video=video, recording=recording
+                        )
+                        self.assertIs(type(failure), self.analysis.FrigateEventError)
+                        self.assertIn("nicht vollständig verfügbar", str(failure))
+                        self.assertGreater(frigate.event_calls, 4)
+
+    async def test_event_arriving_exactly_at_the_deadline_keeps_general_error(
+        self,
+    ) -> None:
+        missing = self.analysis.FrigateEventError("n/a", transient=True, status=404)
+        event = {"id": self.event_id, "camera": "driveway", "start_time": 100.0}
+
+        class DeadlineFrigate(FakeFrigate):
+            """Return the event only when its response lands on the deadline."""
+
+            def __init__(self, clock, deadline):
+                super().__init__([missing], [b"unused"])
+                self.clock = clock
+                self.deadline = deadline
+                self.delivered = 0
+
+            async def get_event(self, event_id, *, timeout):
+                if self.deadline - self.clock.value <= 1.5:
+                    self.event_calls += 1
+                    self.clock.value = self.deadline
+                    self.delivered += 1
+                    return event
+                return await super().get_event(event_id, timeout=timeout)
+
+        # The detect wait ends after 20 s, or after 20 + 5 s as a fallback.
+        for recording, deadline in ((False, 20.0), (True, 25.0)):
+            with self.subTest(recording=recording):
+                clock = Clock()
+                frigate = DeadlineFrigate(clock, deadline)
+                failure, waited = await self.failed_analysis(
+                    frigate, video=False, recording=recording, clock=clock
+                )
+                self.assertIs(type(failure), self.analysis.FrigateEventError)
+                self.assertIn("nicht vollständig verfügbar", str(failure))
+                self.assertEqual(waited, deadline)
+                self.assertEqual(frigate.delivered, 1)
+                # No image request: the wait ended at the deadline check.
+                self.assertEqual(frigate.clean_snapshot_calls, 0)
+                self.assertEqual(frigate.snapshot_calls, 0)
 
     async def test_late_stored_event_is_analyzed_normally(self) -> None:
         missing = self.analysis.FrigateEventError("n/a", transient=True, status=404)

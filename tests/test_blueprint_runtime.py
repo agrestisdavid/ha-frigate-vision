@@ -622,8 +622,7 @@ class BlueprintRuntimeTests(unittest.TestCase):
     def test_unstored_event_has_its_own_message_and_other_errors_do_not(self):
         general = "Die Frigate-Vision-Analyse ist fehlgeschlagen oder leer geblieben."
         unstored = (
-            "Frigate hat das Ereignis nicht gespeichert, vermutlich weil sich "
-            "das Objekt nicht bewegt hat."
+            "Zum Zeitpunkt der Analyse war das Ereignis in Frigate nicht verfügbar."
         )
         for media, service in (
             ("image", "frigate_vision.analyze_event"),
