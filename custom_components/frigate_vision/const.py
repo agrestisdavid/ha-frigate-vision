@@ -80,6 +80,12 @@ ATTR_RUNTIME_ENTRIES = "entries"
 ATTR_SERVICES_REGISTERED = "services_registered"
 ATTR_WS_REGISTERED = "ws_registered"
 ATTR_FRONTEND_REGISTERED = "frontend_registered"
+ATTR_UNSTORED_EVENTS = "unstored_events"
+
+# Read by the Blueprint: continue_on_error hides the exception text from it.
+# A state is absent, not an error, when the integration is older.
+UNSTORED_EVENTS_ENTITY = "frigate_vision.unstored_events"
+MAX_UNSTORED_EVENTS = 50
 
 ATTR_FRIGATE_CLIENT = "client"
 ATTR_FRIGATE_CONFIG = "config"

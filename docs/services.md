@@ -42,6 +42,12 @@ errors, timeouts, and empty images are retried. After that deadline, the detect
 snapshot gets a separate five-second fallback window. Authentication failures
 never fall back silently.
 
+If the event itself still returns 404 when the wait ends, the service raises the
+same error type with a message that Frigate did not store the event. Its ID is
+then listed in the `event_ids` attribute of `frigate_vision.unstored_events`
+until a later call for that event ends differently. This also applies to
+`analyze_event_video`.
+
 Provider errors are not retried, including 401, 500, timeout, invalid JSON, and
 empty model output. This prevents duplicate model cost. Frigate is written
 once only after a non-empty response.

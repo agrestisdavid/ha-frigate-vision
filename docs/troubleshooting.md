@@ -24,6 +24,22 @@ and REST availability may trail the first message. Frigate Vision waits
 up to the configured recording timeout, then gives the detect event snapshot a
 separate five-second fallback window.
 
+## Event was never stored by Frigate
+
+Symptom: the notification or log says “Frigate hat das Ereignis … nicht
+gespeichert, vermutlich weil sich das Objekt nicht bewegt hat.”
+
+Frigate publishes a tracked object over MQTT before it stores the event, and it
+does not store an object that never changed position. Its event API then keeps
+returning 404, so waiting longer does not help. The cause is only probable: an
+event outside `snapshots.required_zones` or a deleted event also returns 404.
+
+Other failures keep the general error message. The integration lists the last
+50 affected event IDs in the `event_ids` attribute of the state
+`frigate_vision.unstored_events`, which exists only while there are any. The
+Blueprint reads it, because `continue_on_error` hides the error text from an
+automation. Re-import the Blueprint to see the message in notifications.
+
 ## Recording frames fall back to an event snapshot
 
 An in-progress event can be visible before Frigate has finalized the recording

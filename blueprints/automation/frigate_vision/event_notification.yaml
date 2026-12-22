@@ -748,8 +748,16 @@ actions:
       fv_window_end: >-
         {{ fv_analysis.get('window_end', 0) | float(0)
            if fv_analysis is mapping else 0 }}
+      # continue_on_error hides the exception text; older integrations have no
+      # such state, which keeps the general message.
+      fv_event_not_stored: >-
+        {{ not fv_analysis_ok
+           and fv_event_id | string in
+               (state_attr('frigate_vision.unstored_events', 'event_ids') or []) }}
       fv_error_message: >-
         {{ '' if fv_analysis_ok
+           else 'Frigate hat das Ereignis nicht gespeichert, vermutlich weil sich das Objekt nicht bewegt hat.'
+           if fv_event_not_stored
            else 'Die Frigate-Vision-Analyse ist fehlgeschlagen oder leer geblieben.' }}
       fv_phase: >-
         {{ 'analysis' if fv_analysis_ok and fv_mode == 'active'

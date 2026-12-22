@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from typing import Any
 
 import voluptuous as vol
@@ -14,6 +15,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 
 from .analysis import (
+    EventNotStoredError,
     FrigateVisionError,
     RuntimeData,
     analyze_event,
@@ -27,6 +29,7 @@ from .const import (
     ATTR_FRONTEND_REGISTERED,
     ATTR_RUNTIME_ENTRIES,
     ATTR_SERVICES_REGISTERED,
+    ATTR_UNSTORED_EVENTS,
     ATTR_WS_REGISTERED,
     CONF_GO2RTC_MODES,
     CONF_GO2RTC_URL,
@@ -36,11 +39,13 @@ from .const import (
     DEFAULT_VIDEO_PRE_SECONDS,
     DEFAULT_VIDEO_PROMPT,
     DOMAIN,
+    MAX_UNSTORED_EVENTS,
     MAX_VIDEO_DURATION,
     MIN_VIDEO_DURATION,
     SERVICE_ANALYZE_EVENT,
     SERVICE_ANALYZE_EVENT_VIDEO,
     SERVICE_ANALYZE_IMAGE,
+    UNSTORED_EVENTS_ENTITY,
 )
 from .doorbell_replies import async_remove_reply_cache, reply_cache, ws_doorbell_replies
 from .frontend import async_register_frontend
@@ -173,6 +178,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.services.async_remove(DOMAIN, SERVICE_ANALYZE_EVENT_VIDEO)
         hass.services.async_remove(DOMAIN, SERVICE_ANALYZE_IMAGE)
         domain_data[ATTR_SERVICES_REGISTERED] = False
+        if domain_data.pop(ATTR_UNSTORED_EVENTS, None):
+            hass.states.async_remove(UNSTORED_EVENTS_ENTITY)
     return True
 
 
@@ -228,6 +235,42 @@ def _resolve_runtime(
     )
 
 
+def _mark_event_unstored(hass: HomeAssistant, event_id: str, unstored: bool) -> None:
+    """Publish which recent analyses failed because Frigate had no event.
+
+    Only the latest outcome of an event counts, so any other result clears it.
+    """
+    domain_data = _domain_data(hass)
+    previous: list[str] = domain_data.get(ATTR_UNSTORED_EVENTS, [])
+    if not unstored and event_id not in previous:
+        return
+    events = [known for known in previous if known != event_id]
+    if unstored:
+        events = [*events, event_id][-MAX_UNSTORED_EVENTS:]
+    domain_data[ATTR_UNSTORED_EVENTS] = events
+    if events:
+        hass.states.async_set(
+            UNSTORED_EVENTS_ENTITY,
+            str(len(events)),
+            {"friendly_name": "Frigate Vision unstored events", "event_ids": events},
+        )
+    else:
+        hass.states.async_remove(UNSTORED_EVENTS_ENTITY)
+
+
+@contextmanager
+def _event_service_errors(hass: HomeAssistant, event_id: str) -> Iterator[None]:
+    """Translate analysis errors and record whether the event was never stored."""
+    unstored = False
+    try:
+        yield
+    except FrigateVisionError as err:
+        unstored = isinstance(err, EventNotStoredError)
+        raise ServiceValidationError(str(err)) from err
+    finally:
+        _mark_event_unstored(hass, event_id, unstored)
+
+
 def _register_services(hass: HomeAssistant) -> None:
     def media_source_id(value: Any) -> str | None:
         if isinstance(value, str):
@@ -243,17 +286,16 @@ def _register_services(hass: HomeAssistant) -> None:
             entry_id=call.data.get("entry_id"),
             entity_id=call.data.get("camera_entity"),
         )
-        try:
+        event_id = call.data["event_id"].strip()
+        with _event_service_errors(hass, event_id):
             return await analyze_event(
                 runtime,
-                event_id=call.data["event_id"].strip(),
+                event_id=event_id,
                 camera_entity=call.data.get("camera_entity"),
                 prompt=call.data["prompt"].strip() or DEFAULT_PROMPT,
                 store=call.data["store"],
                 force=call.data["force"],
             )
-        except FrigateVisionError as err:
-            raise ServiceValidationError(str(err)) from err
 
     async def handle_analyze_image(call: ServiceCall) -> dict[str, Any]:
         runtime = _resolve_runtime(
@@ -278,18 +320,17 @@ def _register_services(hass: HomeAssistant) -> None:
             entry_id=call.data.get("entry_id"),
             entity_id=call.data.get("camera_entity"),
         )
-        try:
+        event_id = call.data["event_id"].strip()
+        with _event_service_errors(hass, event_id):
             return await analyze_event_video(
                 runtime,
-                event_id=call.data["event_id"].strip(),
+                event_id=event_id,
                 camera_entity=call.data.get("camera_entity"),
                 prompt=call.data["prompt"].strip() or DEFAULT_VIDEO_PROMPT,
                 store=call.data["store"],
                 duration_seconds=call.data["duration_seconds"],
                 pre_seconds=call.data["pre_seconds"],
             )
-        except FrigateVisionError as err:
-            raise ServiceValidationError(str(err)) from err
 
     hass.services.async_register(
         DOMAIN,

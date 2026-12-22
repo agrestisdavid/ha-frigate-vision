@@ -121,6 +121,7 @@ def load_integration():
 
     analysis = _module(
         f"{package_name}.analysis",
+        EventNotStoredError=type("EventNotStoredError", (Exception,), {}),
         FrigateVisionError=Exception,
         RuntimeData=object,
         analyze_event=None,
@@ -259,6 +260,75 @@ class ProfileTests(unittest.TestCase):
                         ws_call(hass, integration.ws_doorbell_replies),
                     ],
                 )
+
+        asyncio.run(exercise())
+
+    def test_unstored_events_are_published_until_another_outcome(self):
+        integration = self.integration
+        missing = integration.EventNotStoredError("not stored")
+        entity = integration.UNSTORED_EVENTS_ENTITY
+
+        async def exercise():
+            handlers, states = {}, {}
+            hass = SimpleNamespace(
+                data={},
+                services=SimpleNamespace(
+                    async_register=lambda _domain, name, handler, **_kwargs: (
+                        handlers.update({name: handler})
+                    ),
+                    async_remove=lambda _domain, name: handlers.pop(name),
+                ),
+                states=SimpleNamespace(
+                    async_set=lambda name, state, attributes: states.update(
+                        {name: (state, attributes["event_ids"])}
+                    ),
+                    async_remove=states.pop,
+                ),
+            )
+            integration._domain_data(hass)[integration.ATTR_RUNTIME_ENTRIES]["one"] = (
+                object()
+            )
+            integration._domain_data(hass)[integration.ATTR_SERVICES_REGISTERED] = True
+            integration._register_services(hass)
+
+            async def call(name, event_id, outcome):
+                data = {
+                    "event_id": event_id,
+                    "prompt": "describe",
+                    "store": False,
+                    "force": False,
+                    "duration_seconds": 15,
+                    "pre_seconds": 5,
+                }
+                with patch.object(integration, name, AsyncMock(side_effect=[outcome])):
+                    if not isinstance(outcome, Exception):
+                        return await handlers[name](SimpleNamespace(data=data))
+                    with self.assertRaisesRegex(
+                        integration.ServiceValidationError, str(outcome)
+                    ):
+                        await handlers[name](SimpleNamespace(data=data))
+
+            for name in ("analyze_event", "analyze_event_video"):
+                for outcome in (Exception("timeout"), {"response_text": "ok"}):
+                    with self.subTest(service=name, outcome=outcome):
+                        await call(name, "first", Exception("timeout"))
+                        self.assertEqual(states, {})
+                        await call(name, "first", missing)
+                        await call(name, "second", missing)
+                        self.assertEqual(states, {entity: ("2", ["first", "second"])})
+                        await call(name, "first", outcome)
+                        self.assertEqual(states, {entity: ("1", ["second"])})
+                        await call(name, "second", outcome)
+                        self.assertEqual(states, {})
+
+            for index in range(integration.MAX_UNSTORED_EVENTS + 1):
+                await call("analyze_event", f"event-{index}", missing)
+            count, events = states[entity]
+            self.assertEqual(count, str(integration.MAX_UNSTORED_EVENTS))
+            self.assertEqual((events[0], events[-1]), ("event-1", "event-50"))
+
+            await integration.async_unload_entry(hass, Mock(entry_id="one"))
+            self.assertEqual(states, {})
 
         asyncio.run(exercise())
 

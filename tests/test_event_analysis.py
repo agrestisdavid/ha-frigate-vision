@@ -1343,8 +1343,8 @@ class EventAnalysisTests(unittest.IsolatedAsyncioTestCase):
             patch.object(self.analysis, "monotonic", clock.monotonic),
             patch.object(self.analysis.asyncio, "sleep", clock.sleep),
             self.assertRaisesRegex(
-                self.analysis.FrigateEventError,
-                "innerhalb von 20 Sekunden",
+                self.analysis.EventNotStoredError,
+                "nicht gespeichert, vermutlich weil sich das Objekt nicht bewegt",
             ),
         ):
             await self.analysis.analyze_event(
@@ -1360,6 +1360,119 @@ class EventAnalysisTests(unittest.IsolatedAsyncioTestCase):
         self.assertGreater(frigate.event_calls, 4)
         self.assertEqual(provider.calls, 0)
         self.assertEqual(frigate.write_calls, 0)
+
+    async def failed_analysis(self, frigate, *, video, recording, provider=None):
+        """Return the error and simulated duration of one failing analysis."""
+        clock = Clock()
+        provider = provider or FakeProvider(self.analysis)
+        build = self.recording_runtime if recording else self.runtime
+        call = {
+            "event_id": self.event_id,
+            "camera_entity": None,
+            "prompt": "Describe.",
+            "store": False,
+        }
+        with (
+            patch.object(self.analysis, "monotonic", clock.monotonic),
+            patch.object(self.analysis.asyncio, "sleep", clock.sleep),
+            self.assertRaises(self.analysis.FrigateVisionError) as caught,
+        ):
+            if video:
+                await self.analysis.analyze_event_video(
+                    build(frigate, provider), **call, duration_seconds=5, pre_seconds=1
+                )
+            else:
+                await self.analysis.analyze_event(
+                    build(frigate, provider), **call, force=False
+                )
+        return caught.exception, clock.value
+
+    async def test_unstored_event_is_reported_on_every_path(self) -> None:
+        missing = self.analysis.FrigateEventError("n/a", transient=True, status=404)
+        for video, recording, seconds in (
+            (False, False, 20),
+            (False, True, 25),
+            (True, False, 40),
+            (True, True, 45),
+        ):
+            with self.subTest(video=video, recording=recording):
+                error, waited = await self.failed_analysis(
+                    FakeFrigate([missing], [b"unused"]),
+                    video=video,
+                    recording=recording,
+                )
+                self.assertIs(type(error), self.analysis.EventNotStoredError)
+                self.assertEqual(
+                    str(error),
+                    f"Frigate hat das Ereignis {self.event_id} nicht gespeichert, "
+                    "vermutlich weil sich das Objekt nicht bewegt hat.",
+                )
+                self.assertEqual(waited, seconds)
+
+    async def test_other_failures_are_not_reported_as_unstored(self) -> None:
+        def error(status=None, *, during_auth=False):
+            result = self.analysis.FrigateEventError(
+                "n/a", transient=True, status=status
+            )
+            result.during_auth = during_auth
+            return result
+
+        event = {"id": self.event_id, "camera": "driveway", "start_time": 100.0}
+        missing = error(404)
+        cases = {
+            "server error": ([error(503)], [jpeg()]),
+            "unreachable": ([error()], [jpeg()]),
+            "server error after 404": ([missing, error(503)], [jpeg()]),
+            "login route 404": ([error(404, during_auth=True)], [jpeg()]),
+            "image file missing": ([event], [missing]),
+            "event deleted while waiting": ([event, missing], [missing]),
+        }
+        for name, (events, snapshots) in cases.items():
+            for video in (False, True):
+                for recording in (False, True):
+                    with self.subTest(case=name, video=video, recording=recording):
+                        failure, _waited = await self.failed_analysis(
+                            FakeFrigate(events, snapshots, [missing]),
+                            video=video,
+                            recording=recording,
+                        )
+                        self.assertNotIsInstance(
+                            failure, self.analysis.EventNotStoredError
+                        )
+                        self.assertIn("nicht vollständig verfügbar", str(failure))
+
+        for video in (False, True):
+            timeout = self.analysis.ProviderError("Zeitlimit überschritten")
+            failure, _waited = await self.failed_analysis(
+                FakeFrigate([event], [jpeg()], [jpeg()]),
+                video=video,
+                recording=True,
+                provider=FakeProvider(self.analysis, error=timeout),
+            )
+            self.assertIs(failure, timeout)
+
+    async def test_late_stored_event_is_analyzed_normally(self) -> None:
+        missing = self.analysis.FrigateEventError("n/a", transient=True, status=404)
+        event = {"id": self.event_id, "camera": "driveway", "start_time": 100.0}
+        clock = Clock()
+        with (
+            patch.object(self.analysis, "monotonic", clock.monotonic),
+            patch.object(self.analysis.asyncio, "sleep", clock.sleep),
+        ):
+            result = await self.analysis.analyze_event_video(
+                self.recording_runtime(
+                    FakeFrigate([missing, missing, event], [jpeg()], [jpeg()]),
+                    FakeProvider(self.analysis),
+                ),
+                event_id=self.event_id,
+                camera_entity=None,
+                prompt="Describe.",
+                store=False,
+                duration_seconds=5,
+                pre_seconds=1,
+            )
+        self.assertEqual(result["media_type"], "video_frames")
+        self.assertEqual(clock.value, 1.5)
 
     async def test_permanent_source_error_stops_immediately(self) -> None:
         unauthorized = self.analysis.FrigateEventError(
@@ -2379,6 +2492,8 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                     await adapter.get_event(self.event_id)
                 self.assertEqual(caught.exception.status, expected)
                 self.assertEqual(caught.exception.transient, expected == 503)
+                if expected == 503:
+                    self.assertIs(caught.exception.during_auth, True)
                 self.assertEqual(
                     isinstance(caught.exception, ANALYSIS.FrigateAuthenticationError),
                     expected != 503,
