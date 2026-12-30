@@ -152,6 +152,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up one Frigate Vision config entry."""
     domain_data = _domain_data(hass)
+    # Before anything can fail: automations refer to this state by its fixed name.
+    _publish_unstored_events(hass, domain_data.get(ATTR_UNSTORED_EVENTS, []))
     try:
         runtime = await build_runtime(hass, entry)
     except FrigateVisionError as err:
@@ -159,6 +161,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await reply_cache(hass, entry.entry_id).async_load()
     domain_data[ATTR_RUNTIME_ENTRIES][entry.entry_id] = runtime
+    # Another entry may have removed the state while this one was still loading.
+    _publish_unstored_events(hass, domain_data.get(ATTR_UNSTORED_EVENTS, []))
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
 
     if not domain_data[ATTR_SERVICES_REGISTERED]:
@@ -177,14 +181,15 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.services.async_remove(DOMAIN, SERVICE_ANALYZE_EVENT_VIDEO)
         hass.services.async_remove(DOMAIN, SERVICE_ANALYZE_IMAGE)
         domain_data[ATTR_SERVICES_REGISTERED] = False
-        if domain_data.pop(ATTR_UNSTORED_EVENTS, None):
-            hass.states.async_remove(UNSTORED_EVENTS_ENTITY)
+        _remove_unstored_events(hass)
     return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Delete cached speech and its settings when the entry is removed."""
-    _domain_data(hass)
+    # Home Assistant does not unload an entry whose setup never succeeded.
+    if not _domain_data(hass)[ATTR_RUNTIME_ENTRIES]:
+        _remove_unstored_events(hass)
     await async_remove_reply_cache(hass, entry.entry_id)
 
 
@@ -234,27 +239,32 @@ def _resolve_runtime(
     )
 
 
+def _publish_unstored_events(hass: HomeAssistant, events: list[str]) -> None:
+    _domain_data(hass)[ATTR_UNSTORED_EVENTS] = events
+    hass.states.async_set(
+        UNSTORED_EVENTS_ENTITY,
+        str(len(events)),
+        {"friendly_name": "Frigate Vision unstored events", "event_ids": events},
+    )
+
+
+def _remove_unstored_events(hass: HomeAssistant) -> None:
+    if _domain_data(hass).pop(ATTR_UNSTORED_EVENTS, None) is not None:
+        hass.states.async_remove(UNSTORED_EVENTS_ENTITY)
+
+
 def _mark_event_unstored(hass: HomeAssistant, event_id: str, unstored: bool) -> None:
     """Publish events that recent analyses skipped as every lookup was a 404.
 
     Only the latest outcome of an event counts, so any other result clears it.
     """
-    domain_data = _domain_data(hass)
-    previous: list[str] = domain_data.get(ATTR_UNSTORED_EVENTS, [])
+    previous: list[str] = _domain_data(hass).get(ATTR_UNSTORED_EVENTS, [])
     if not unstored and event_id not in previous:
         return
     events = [known for known in previous if known != event_id]
     if unstored:
         events = [*events, event_id][-MAX_UNSTORED_EVENTS:]
-    domain_data[ATTR_UNSTORED_EVENTS] = events
-    if events:
-        hass.states.async_set(
-            UNSTORED_EVENTS_ENTITY,
-            str(len(events)),
-            {"friendly_name": "Frigate Vision unstored events", "event_ids": events},
-        )
-    else:
-        hass.states.async_remove(UNSTORED_EVENTS_ENTITY)
+    _publish_unstored_events(hass, events)
 
 
 async def _event_service_result(

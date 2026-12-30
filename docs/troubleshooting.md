@@ -47,8 +47,10 @@ error, check `event_not_stored` in the response instead. See
 
 Other failures still raise an error with their own message. The integration
 lists the last 50 affected event IDs in the `event_ids` attribute of the state
-`frigate_vision.unstored_events`, which exists only while there are any. The
-Blueprint reads this state to show the message in notifications. A Blueprint
+`frigate_vision.unstored_events`. The state is the number of listed events and
+is `0` when there are none. It exists from the setup of the first Frigate Vision
+entry until the last one is unloaded, and the list starts empty after a restart.
+The Blueprint reads this state to show the message in notifications. A Blueprint
 imported with version 0.5.9 already does so and needs no re-import; re-import
 an older one.
 

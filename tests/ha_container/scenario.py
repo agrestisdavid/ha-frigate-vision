@@ -109,9 +109,16 @@ async def configure(hass, base_url, *, go2rtc_url=None):
     return result["result"]
 
 
+def unstored_events(hass):
+    """Return the published count and event IDs, or None without the state."""
+    state = hass.states.get(f"{DOMAIN}.unstored_events")
+    return state and (state.state, state.attributes["event_ids"])
+
+
 async def check_loaded(hass, entry, session, module_url, card_bytes):
     assert entry.state is ConfigEntryState.LOADED, entry.state
     assert set(hass.services.async_services().get(DOMAIN, {})) == SERVICES
+    assert unstored_events(hass) == ("0", []), unstored_events(hass)
     modules = [
         url
         for url in hass.data[DATA_EXTRA_MODULE_URL].urls
@@ -178,10 +185,6 @@ async def run_script_step(hass, event_id):
 async def check_unstored_event_log(hass, entry):
     """An event Frigate never stored logs no error; any other failure still does."""
 
-    def listed_events():
-        state = hass.states.get(f"{DOMAIN}.unstored_events")
-        return state.attributes["event_ids"] if state else []
-
     # Only the recording source uses the configurable wait. Without it, each step
     # still takes the fixed five-second fallback. Changing options reloads the entry.
     options = dict(entry.options)
@@ -200,12 +203,12 @@ async def check_unstored_event_log(hass, entry):
     assert errors == [], errors
     assert analysis["event_not_stored"] is True, analysis
     assert analysis["response_text"] == "", analysis
-    assert listed_events() == [UNSTORED_EVENT], listed_events()
+    assert unstored_events(hass) == ("1", [UNSTORED_EVENT]), unstored_events(hass)
 
     analysis, errors = await run_script_step(hass, BROKEN_EVENT)
     assert analysis is None, analysis
     assert any(BROKEN_EVENT in line for line in errors), errors
-    assert listed_events() == [UNSTORED_EVENT], listed_events()
+    assert unstored_events(hass) == ("1", [UNSTORED_EVENT]), unstored_events(hass)
 
     hass.config_entries.async_update_entry(entry, options=options)
     await hass.async_block_till_done()
@@ -487,7 +490,10 @@ async def scenario(module_url, card_bytes, audio=False):
             assert not hass.services.async_services().get(DOMAIN), (
                 "Services survived last-entry unload"
             )
-            print("OK: last config entry unloaded, no Frigate Vision services remain")
+            assert unstored_events(hass) is None, unstored_events(hass)
+            print(
+                "OK: last config entry unloaded, no Frigate Vision services or state remain"
+            )
             loaded = await hass.config_entries.async_setup(entry.entry_id)
             assert loaded, "HA refused to set up the entry again"
             await check_loaded(hass, entry, session, module_url, card_bytes)
