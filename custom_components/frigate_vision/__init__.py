@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
+from collections.abc import Awaitable, Mapping
 from typing import Any
 
 import voluptuous as vol
@@ -236,7 +235,7 @@ def _resolve_runtime(
 
 
 def _mark_event_unstored(hass: HomeAssistant, event_id: str, unstored: bool) -> None:
-    """Publish recent analyses that failed because every event lookup was a 404.
+    """Publish events that recent analyses skipped as every lookup was a 404.
 
     Only the latest outcome of an event counts, so any other result clears it.
     """
@@ -258,14 +257,29 @@ def _mark_event_unstored(hass: HomeAssistant, event_id: str, unstored: bool) -> 
         hass.states.async_remove(UNSTORED_EVENTS_ENTITY)
 
 
-@contextmanager
-def _event_service_errors(hass: HomeAssistant, event_id: str) -> Iterator[None]:
-    """Translate analysis errors and record events that Frigate did not have."""
+async def _event_service_result(
+    hass: HomeAssistant, event_id: str, analysis: Awaitable[dict[str, Any]]
+) -> dict[str, Any]:
+    """Await an event analysis and translate its errors.
+
+    An event that Frigate does not have is an expected outcome. It returns a
+    result, because Home Assistant logs every raised error even when the caller
+    uses continue_on_error.
+    """
     unstored = False
     try:
-        yield
+        return await analysis
+    except EventNotStoredError as err:
+        unstored = True
+        return {
+            "response_text": "",
+            "event_id": event_id,
+            "stored": False,
+            "cached": False,
+            "event_not_stored": True,
+            "message": str(err),
+        }
     except FrigateVisionError as err:
-        unstored = isinstance(err, EventNotStoredError)
         raise ServiceValidationError(str(err)) from err
     finally:
         _mark_event_unstored(hass, event_id, unstored)
@@ -287,15 +301,18 @@ def _register_services(hass: HomeAssistant) -> None:
             entity_id=call.data.get("camera_entity"),
         )
         event_id = call.data["event_id"].strip()
-        with _event_service_errors(hass, event_id):
-            return await analyze_event(
+        return await _event_service_result(
+            hass,
+            event_id,
+            analyze_event(
                 runtime,
                 event_id=event_id,
                 camera_entity=call.data.get("camera_entity"),
                 prompt=call.data["prompt"].strip() or DEFAULT_PROMPT,
                 store=call.data["store"],
                 force=call.data["force"],
-            )
+            ),
+        )
 
     async def handle_analyze_image(call: ServiceCall) -> dict[str, Any]:
         runtime = _resolve_runtime(
@@ -321,8 +338,10 @@ def _register_services(hass: HomeAssistant) -> None:
             entity_id=call.data.get("camera_entity"),
         )
         event_id = call.data["event_id"].strip()
-        with _event_service_errors(hass, event_id):
-            return await analyze_event_video(
+        return await _event_service_result(
+            hass,
+            event_id,
+            analyze_event_video(
                 runtime,
                 event_id=event_id,
                 camera_entity=call.data.get("camera_entity"),
@@ -330,7 +349,8 @@ def _register_services(hass: HomeAssistant) -> None:
                 store=call.data["store"],
                 duration_seconds=call.data["duration_seconds"],
                 pre_seconds=call.data["pre_seconds"],
-            )
+            ),
+        )
 
     hass.services.async_register(
         DOMAIN,

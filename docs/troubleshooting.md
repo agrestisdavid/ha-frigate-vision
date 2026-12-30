@@ -26,8 +26,8 @@ separate five-second fallback window.
 
 ## Event was not available in Frigate
 
-Symptom: the notification or log says “Zum Zeitpunkt der Analyse war das
-Ereignis in Frigate nicht verfügbar.”
+Symptom: the notification or the `message` of the service response says “Zum
+Zeitpunkt der Analyse war das Ereignis in Frigate nicht verfügbar.”
 
 Every event lookup during the wait returned 404. The response does not say why.
 Frigate publishes a tracked object over MQTT before it stores the event, so
@@ -38,11 +38,19 @@ possible reasons include:
 - the event was deleted;
 - Frigate had not stored the event yet and may still do so later.
 
-Other failures keep the general error message. The integration lists the last
-50 affected event IDs in the `event_ids` attribute of the state
+This is an expected outcome, so the service returns a result with
+`event_not_stored: true` and an empty `response_text` instead of an error.
+Version 0.5.9 and earlier raised an error, which Home Assistant logged every
+time even with `continue_on_error`. If your own automation reacted to that
+error, check `event_not_stored` in the response instead. See
+[Services](services.md#frigate_visionanalyze_event).
+
+Other failures still raise an error with their own message. The integration
+lists the last 50 affected event IDs in the `event_ids` attribute of the state
 `frigate_vision.unstored_events`, which exists only while there are any. The
-Blueprint reads it, because `continue_on_error` hides the error text from an
-automation. Re-import the Blueprint to see the message in notifications.
+Blueprint reads this state to show the message in notifications. A Blueprint
+imported with version 0.5.9 already does so and needs no re-import; re-import
+an older one.
 
 ## Recording frames fall back to an event snapshot
 

@@ -649,6 +649,31 @@ class BlueprintRuntimeTests(unittest.TestCase):
                     self.assertEqual(result["fv_error_message"], expected)
                     self.assertEqual(run.diagnostics, ["test.error"])
 
+        # The integration returns a result instead of raising for these events.
+        for media in ("image", "video"):
+            with self.subTest(media=media, returned=True):
+                run = alarm_run(analysis_media_type=media)
+                run.result = {
+                    "response_text": "",
+                    "event_id": "test-event",
+                    "stored": False,
+                    "cached": False,
+                    "event_not_stored": True,
+                    "message": "Service message that the Blueprint does not use.",
+                }
+                run.attrs["frigate_vision.unstored_events"] = {
+                    "event_ids": ["test-event"]
+                }
+                result = run.run()
+                self.assertEqual(len(run.analyses), 1)
+                self.assertEqual(result["fv_phase"], "error")
+                self.assertIs(result["fv_event_not_stored"], True)
+                self.assertEqual(result["fv_error_message"], unstored)
+                self.assertEqual(len(run.notifications), 2)
+                self.assertEqual(run.notifications[-1]["fv_phase"], "error")
+                self.assertEqual(run.notifications[-1]["fv_message"], unstored)
+                self.assertEqual(run.diagnostics, ["test.error"])
+
         run = alarm_run()
         run.attrs["frigate_vision.unstored_events"] = {"event_ids": ["test-event"]}
         result = run.run()

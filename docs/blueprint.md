@@ -59,9 +59,13 @@ integration alone does not update an installed Blueprint.
 
 When Frigate returned 404 for every event lookup, the error message says that
 the event was not available in Frigate at the time of analysis, and
-`fv_event_not_stored` is true. This needs both the updated integration and a
-re-imported Blueprint; mixing an older version of either keeps the general
-message. See
+`fv_event_not_stored` is true. This needs both the integration and the Blueprint
+from version 0.5.9 or later; an older version of either keeps the general
+message. The service returns this case as a result with an empty
+`response_text`, not as an error, and the Blueprint still treats it as a failed
+analysis: `fv_phase` is `error` and `error_actions` run. Your own automations
+that call the service and reacted to the error must check `event_not_stored` in
+the response. See
 [Event was not available in Frigate](troubleshooting.md#event-was-not-available-in-frigate).
 
 A completed analysis survives a Frigate storage failure. `fv_analysis.store_error`
