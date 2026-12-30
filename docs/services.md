@@ -43,12 +43,29 @@ snapshot gets a separate five-second fallback window. Authentication failures
 never fall back silently.
 
 If every event lookup during the whole wait, including the fallback window,
-returns 404, the service raises the same error type with a message that the
-event was not available in Frigate at the time of analysis. The event ID is then
-listed in the `event_ids` attribute of `frigate_vision.unstored_events` until a
-later call for that event ends differently. A single lookup that succeeds or
-fails differently, such as a 5xx, a connection error, or a 404 from the login,
-keeps the general message. This also applies to `analyze_event_video`.
+returns 404, the service does not fail. It returns a result without a
+description, and Home Assistant logs no error:
+
+```yaml
+response_text: ""
+event_id: example-event-id
+stored: false
+cached: false
+event_not_stored: true
+message: "Frigate-Ereignis example-event-id: Zum Zeitpunkt der Analyse war das Ereignis in Frigate nicht verfügbar."
+```
+
+No other response fields are present, and `event_not_stored` appears only in
+this case. **Automations that reacted to the error in version 0.5.9 or earlier
+must now check `event_not_stored`**, for example with
+`{{ analysis.event_not_stored | default(false) }}`.
+
+The event ID is also listed in the `event_ids` attribute of
+`frigate_vision.unstored_events` until a later call for that event ends
+differently. All other failures still raise an error. This includes a wait in
+which a single lookup succeeded or failed differently, such as with a 5xx, a
+connection error, or a 404 from the login. All of this also applies to
+`analyze_event_video`.
 
 Provider errors are not retried, including 401, 500, timeout, invalid JSON, and
 empty model output. This prevents duplicate model cost. Frigate is written

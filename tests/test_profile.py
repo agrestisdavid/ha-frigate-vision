@@ -119,10 +119,12 @@ def load_integration():
     helpers.config_validation = config_validation
     helpers.entity_registry = entity_registry
 
+    # As in analysis.py, the unstored event is a subclass of the general error.
+    vision_error = type("FrigateVisionError", (Exception,), {})
     analysis = _module(
         f"{package_name}.analysis",
-        EventNotStoredError=type("EventNotStoredError", (Exception,), {}),
-        FrigateVisionError=Exception,
+        EventNotStoredError=type("EventNotStoredError", (vision_error,), {}),
+        FrigateVisionError=vision_error,
         RuntimeData=object,
         analyze_event=None,
         analyze_event_video=None,
@@ -266,6 +268,8 @@ class ProfileTests(unittest.TestCase):
     def test_unstored_events_are_published_until_another_outcome(self):
         integration = self.integration
         missing = integration.EventNotStoredError("not stored")
+        failure = integration.FrigateVisionError("timeout")
+        success = {"response_text": "ok"}
         entity = integration.UNSTORED_EVENTS_ENTITY
 
         async def exercise():
@@ -301,17 +305,29 @@ class ProfileTests(unittest.TestCase):
                     "pre_seconds": 5,
                 }
                 with patch.object(integration, name, AsyncMock(side_effect=[outcome])):
-                    if not isinstance(outcome, Exception):
-                        return await handlers[name](SimpleNamespace(data=data))
-                    with self.assertRaisesRegex(
-                        integration.ServiceValidationError, str(outcome)
-                    ):
-                        await handlers[name](SimpleNamespace(data=data))
+                    if outcome is failure:
+                        with self.assertRaisesRegex(
+                            integration.ServiceValidationError, "timeout"
+                        ):
+                            await handlers[name](SimpleNamespace(data=data))
+                        return
+                    result = await handlers[name](SimpleNamespace(data=data))
+                expected = success
+                if outcome is missing:
+                    expected = {
+                        "response_text": "",
+                        "event_id": event_id,
+                        "stored": False,
+                        "cached": False,
+                        "event_not_stored": True,
+                        "message": "not stored",
+                    }
+                self.assertEqual(result, expected)
 
             for name in ("analyze_event", "analyze_event_video"):
-                for outcome in (Exception("timeout"), {"response_text": "ok"}):
+                for outcome in (failure, success):
                     with self.subTest(service=name, outcome=outcome):
-                        await call(name, "first", Exception("timeout"))
+                        await call(name, "first", failure)
                         self.assertEqual(states, {})
                         await call(name, "first", missing)
                         await call(name, "second", missing)

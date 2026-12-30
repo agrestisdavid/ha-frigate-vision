@@ -255,6 +255,20 @@ stable-only; never describe manual checks as already completed.
 Never publish a release from manually copied Home Assistant files. Subsequent
 fixes should use a new GitHub tag and HACS version.
 
+## Version 0.5.10
+
+- An event that Frigate answered with HTTP 404 on every lookup no longer fails
+  the analysis services. `analyze_event` and `analyze_event_video` return a
+  result with an empty `response_text` and `event_not_stored: true`, so Home
+  Assistant no longer logs an error for this expected case. All other failures
+  still raise an error. See [Services](services.md#frigate_visionanalyze_event).
+- **Custom automations** that call these services and reacted to the error must
+  check `event_not_stored` in the response instead.
+- From 0.5.9, update Frigate Vision in HACS / Marketplace, restart Home
+  Assistant and reload the dashboard. The notification Blueprint is unchanged
+  and needs no re-import. From 0.5.8 or older, re-import it to show the message
+  from 0.5.9. No configuration migration is required.
+
 ## Version 0.5.9
 
 - An analysis whose event Frigate answered with HTTP 404 on every lookup now
