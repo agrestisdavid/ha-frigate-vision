@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import json
+import logging
 import sys
 from io import BytesIO
 from pathlib import Path
@@ -15,8 +16,10 @@ from homeassistant.bootstrap import async_setup_hass
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EVENT_SERVICE_REGISTERED
-from homeassistant.core import callback
+from homeassistant.core import Context, callback
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.script import Script, async_validate_actions_config
 from homeassistant.helpers.storage import Store
 from homeassistant.runner import RuntimeConfig, create_event_loop
 from PIL import Image
@@ -28,6 +31,8 @@ COMPONENT = CONFIG / "custom_components" / "frigate_vision"
 DOMAIN = "frigate_vision"
 SERVICES = {"analyze_event", "analyze_event_video", "analyze_image"}
 EVENT = "synthetic-event"
+UNSTORED_EVENT = "synthetic-unstored-event"  # No route: the fixture answers 404.
+BROKEN_EVENT = "synthetic-broken-event"
 PROMPT = "Describe the synthetic frame."
 ANSWER = "A synthetic blue frame."
 MODEL = "synthetic-vision"
@@ -43,6 +48,9 @@ def fixture_server() -> TestServer:
         return web.json_response(
             {"id": EVENT, "camera": "synthetic_camera", "label": "test"}
         )
+
+    async def broken_event(_request):
+        return web.Response(status=500)
 
     async def snapshot(_request):
         return web.Response(body=image.getvalue(), content_type="image/webp")
@@ -67,6 +75,7 @@ def fixture_server() -> TestServer:
 
     app = web.Application()
     app.router.add_get(f"/api/events/{EVENT}", event)
+    app.router.add_get(f"/api/events/{BROKEN_EVENT}", broken_event)
     app.router.add_get(f"/api/events/{EVENT}/snapshot-clean.webp", snapshot)
     app.router.add_post("/v1/chat/completions", provider)
     return TestServer(app, host="127.0.0.1")
@@ -133,6 +142,76 @@ async def check_loaded(hass, entry, session, module_url, card_bytes):
     assert {key: result[key] for key in expected} == expected, result
     print(
         "OK: three services, one registered Card URL with matching HTTP bytes, synthetic analyze_event response"
+    )
+
+
+async def run_script_step(hass, event_id):
+    """Run analyze_event as a script step; return its response and ERROR lines."""
+    errors = []
+
+    class ErrorCollector(logging.Handler):
+        def emit(self, record):
+            errors.append(f"{record.name}: {record.getMessage()}")
+
+    actions = cv.SCRIPT_SCHEMA(
+        [
+            {
+                "action": f"{DOMAIN}.analyze_event",
+                "data": {"event_id": event_id, "prompt": PROMPT},
+                "response_variable": "analysis",
+                "continue_on_error": True,
+            }
+        ]
+    )
+    actions = await async_validate_actions_config(hass, actions)
+    script = Script(hass, actions, "Synthetic analysis", "script")
+    handler = ErrorCollector(logging.ERROR)
+    logging.getLogger().addHandler(handler)
+    try:
+        result = await script.async_run(context=Context())
+        await hass.async_block_till_done()
+    finally:
+        logging.getLogger().removeHandler(handler)
+    return result.variables.get("analysis"), errors
+
+
+async def check_unstored_event_log(hass, entry):
+    """An event Frigate never stored logs no error; any other failure still does."""
+
+    def listed_events():
+        state = hass.states.get(f"{DOMAIN}.unstored_events")
+        return state.attributes["event_ids"] if state else []
+
+    # Only the recording source uses the configurable wait. Without it, each step
+    # still takes the fixed five-second fallback. Changing options reloads the entry.
+    options = dict(entry.options)
+    hass.config_entries.async_update_entry(
+        entry,
+        options={
+            **options,
+            "event_image_source": "recording",
+            "recording_wait_timeout": 0,
+        },
+    )
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED, entry.state
+
+    analysis, errors = await run_script_step(hass, UNSTORED_EVENT)
+    assert errors == [], errors
+    assert analysis["event_not_stored"] is True, analysis
+    assert analysis["response_text"] == "", analysis
+    assert listed_events() == [UNSTORED_EVENT], listed_events()
+
+    analysis, errors = await run_script_step(hass, BROKEN_EVENT)
+    assert analysis is None, analysis
+    assert any(BROKEN_EVENT in line for line in errors), errors
+    assert listed_events() == [UNSTORED_EVENT], listed_events()
+
+    hass.config_entries.async_update_entry(entry, options=options)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED, entry.state
+    print(
+        "OK: script step for an event Frigate never stored returns a result without an ERROR log line; HTTP 500 still logs one"
     )
 
 
@@ -417,6 +496,7 @@ async def scenario(module_url, card_bytes, audio=False):
                 registrations
             )
             print("OK: each service registered exactly once per load")
+            await check_unstored_event_log(hass, entry)
             await check_replies(hass, entry, session)
     finally:
         await hass.async_stop()
