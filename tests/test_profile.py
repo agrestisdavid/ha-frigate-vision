@@ -212,6 +212,7 @@ class ProfileTests(unittest.TestCase):
                     async_register=register,
                     async_remove=lambda domain, name: handlers.pop(name),
                 ),
+                states=Mock(),
             )
             first, second = Mock(entry_id="first"), Mock(entry_id="second")
             runtimes = [object(), object(), object()]
@@ -327,15 +328,16 @@ class ProfileTests(unittest.TestCase):
             for name in ("analyze_event", "analyze_event_video"):
                 for outcome in (failure, success):
                     with self.subTest(service=name, outcome=outcome):
+                        before = dict(states)
                         await call(name, "first", failure)
-                        self.assertEqual(states, {})
+                        self.assertEqual(states, before)
                         await call(name, "first", missing)
                         await call(name, "second", missing)
                         self.assertEqual(states, {entity: ("2", ["first", "second"])})
                         await call(name, "first", outcome)
                         self.assertEqual(states, {entity: ("1", ["second"])})
                         await call(name, "second", outcome)
-                        self.assertEqual(states, {})
+                        self.assertEqual(states, {entity: ("0", [])})
 
             for index in range(integration.MAX_UNSTORED_EVENTS + 1):
                 await call("analyze_event", f"event-{index}", missing)
@@ -347,6 +349,108 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(states, {})
 
         asyncio.run(exercise())
+
+    def test_unstored_events_state_lasts_from_setup_to_last_unload(self):
+        integration = self.integration
+        entity = integration.UNSTORED_EVENTS_ENTITY
+        empty = {
+            entity: (
+                "0",
+                {"friendly_name": "Frigate Vision unstored events", "event_ids": []},
+            )
+        }
+        first, second = Mock(entry_id="first"), Mock(entry_id="second")
+
+        def exercise(test):
+            states = {}
+            hass = SimpleNamespace(
+                data={},
+                services=Mock(),
+                states=SimpleNamespace(
+                    async_set=lambda name, state, attributes: states.update(
+                        {name: (state, attributes)}
+                    ),
+                    async_remove=states.pop,
+                ),
+            )
+            build = AsyncMock(return_value=object())
+            with (
+                patch.object(integration, "build_runtime", build),
+                patch.object(
+                    integration,
+                    "reply_cache",
+                    return_value=SimpleNamespace(async_load=AsyncMock()),
+                ),
+                patch.object(integration, "async_remove_reply_cache", AsyncMock()),
+            ):
+                asyncio.run(test(hass, states, build))
+
+        async def fail_setup(hass, build, entry):
+            build.side_effect = integration.FrigateVisionError("not ready")
+            with self.assertRaises(integration.ConfigEntryNotReady):
+                await integration.async_setup_entry(hass, entry)
+            build.side_effect = None
+
+        async def reload(hass, states, _build):
+            for events in ([], ["event"]):
+                await integration.async_setup_entry(hass, first)
+                self.assertEqual(states, empty)
+                for event in events:
+                    integration._mark_event_unstored(hass, event, True)
+                await integration.async_unload_entry(hass, first)
+                self.assertEqual(states, {})
+            await integration.async_setup_entry(hass, first)
+            self.assertEqual(states, empty)
+
+        async def failed_setup(hass, states, build):
+            await fail_setup(hass, build, first)
+            self.assertEqual(states, empty)
+            await integration.async_setup_entry(hass, first)
+            self.assertEqual(states, empty)
+
+        async def second_entry(hass, states, build):
+            await integration.async_setup_entry(hass, first)
+            integration._mark_event_unstored(hass, "event", True)
+            listed = dict(states)
+            self.assertEqual(listed[entity][1]["event_ids"], ["event"])
+            await fail_setup(hass, build, second)
+            self.assertEqual(states, listed)
+            await integration.async_remove_entry(hass, second)
+            self.assertEqual(states, listed)
+            await integration.async_setup_entry(hass, second)
+            self.assertEqual(states, listed)
+            await integration.async_unload_entry(hass, first)
+            self.assertEqual(states, listed)
+            await integration.async_unload_entry(hass, second)
+            self.assertEqual(states, {})
+
+        async def never_loaded(hass, states, build):
+            await fail_setup(hass, build, first)
+            self.assertEqual(states, empty)
+            await integration.async_remove_entry(hass, first)
+            self.assertEqual(states, {})
+
+        async def unload_during_setup(hass, states, build):
+            await integration.async_setup_entry(hass, first)
+
+            async def unload_first(*_args):
+                await integration.async_unload_entry(hass, first)
+                self.assertEqual(states, {})
+                return object()
+
+            build.side_effect = unload_first
+            await integration.async_setup_entry(hass, second)
+            self.assertEqual(states, empty)
+
+        for test in (
+            reload,
+            failed_setup,
+            second_entry,
+            never_loaded,
+            unload_during_setup,
+        ):
+            with self.subTest(test.__name__):
+                exercise(test)
 
     def test_returns_exact_client_id_without_implicit_direct_url(self):
         runtime = self.runtime(

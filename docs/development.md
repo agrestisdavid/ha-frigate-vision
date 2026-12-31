@@ -255,6 +255,16 @@ stable-only; never describe manual checks as already completed.
 Never publish a release from manually copied Home Assistant files. Subsequent
 fixes should use a new GitHub tag and HACS version.
 
+## Version 0.5.11
+
+- The state `frigate_vision.unstored_events` now exists as soon as a Frigate
+  Vision entry is set up, and is `0` with an empty `event_ids` list when there
+  are no such events. Before, it was missing after every restart, so tools such
+  as Spook reported that the notification automations use an unknown entity.
+- From 0.5.10, update Frigate Vision in HACS / Marketplace, restart Home
+  Assistant and reload the dashboard. The notification Blueprint is unchanged
+  and needs no re-import. No configuration migration is required.
+
 ## Version 0.5.10
 
 - An event that Frigate answered with HTTP 404 on every lookup no longer fails
